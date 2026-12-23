@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# run_basic.sh: build (once per profile) and run the Stage 2 directed bench.
+# Usage: scripts/run_basic.sh <DDR4|LPDDR4|HBM2> [plusargs...]     (run from the junction)
+set -uo pipefail
+source "$(dirname "${BASH_SOURCE[0]}")/env.sh" || exit 1
+P="${1:-DDR4}"; shift || true
+DEF=(); [[ "$P" != DDR4 ]] && DEF=("+define+MC_PROFILE_$P")
+W="$WORK_ROOT/basic_$P"; mkdir -p "$W"
+cd "$MC_ROOT"
+mapfile -t FILES < <(grep -vE '^\s*(#|$)' rtl/rtl.f)
+STAMP="$W/stamp"; NEW=0
+for f in "${FILES[@]}" tb/stage2/*.sv; do [[ "$f" -nt "$STAMP" ]] && NEW=1; done
+if [[ $NEW -eq 1 || ! -x "$W/obj/Vtb_basic.exe" ]]; then
+  ( path_build; verilator_bin --binary --timing --assert -Wno-fatal -Wno-lint -Wno-style -O1 \
+      "${DEF[@]}" --top-module tb_basic --Mdir "$W/obj" -j 2 "${FILES[@]}" tb/stage2/dram_stub.sv tb/stage2/tb_basic.sv ) \
+      > "$W/build.log" 2>&1 || { grep -E '%Error' "$W/build.log" | head -20; echo "BUILD FAIL ($P)"; exit 1; }
+  touch "$STAMP"
+fi
+path_run
+TAG="$(printf '%s' "$*" | tr -c 'A-Za-z0-9=' '_')"
+LOG="$W/run_${TAG:-default}.log"
+SEEDARG=(); for a in "$@"; do [[ "$a" == +SEED=* ]] && SEEDARG=("+verilator+seed+${a#+SEED=}"); done
+"$W/obj/Vtb_basic.exe" "${SEEDARG[@]}" "$@" 2>&1 | tr -d '\r' > "$LOG"
+grep -E "^TB|STUB ERROR|%Error|Assertion" "$LOG" | head -30
+grep -q "TB_RESULT: PASS" "$LOG"

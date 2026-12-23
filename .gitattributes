@@ -1,0 +1,4 @@
+# Keep LF everywhere: bash scripts break with CRLF, and generated files are compared byte for byte.
+* text=auto eol=lf
+*.png binary
+*.pdf binary
