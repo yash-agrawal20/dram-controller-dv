@@ -1,0 +1,50 @@
+# HBM2 at 2.0 Gb/s per pin, 4 Gb org, ONE 64-bit pseudo-channel (plan decision P8).
+# All timing values are in DRAM command clocks (tCK). scripts/gen_cfg.py checks and converts this file.
+#
+# Sources
+#   R2  = Ramulator 2.1 @ 7bead6c, python/ramulator/dram/hbm2.py: org preset HBM2_4Gb, timing preset
+#         HBM2_2000Mbps, secondary timings from HBM2.resolve_secondary_timings.
+#         R2 marks its primary HBM2 timings and nRRDS/nRRDL/nFAW as "Ramulator Guesstimate"
+#         (JESD235 leaves many to the vendor); they are used as-is and flagged here.
+#   DS3 = DRAMSim3 @ 2981759, configs/HBM2_4Gb_x128.ini (alt where it differs; DS3's 4 Gb file
+#         has 16384 rows per bank, R2's HBM2_4Gb has 32768).
+#   Pseudo-channel mode: BL4 on 64 DQ = 32 B per burst; a burst takes 2 clocks.
+name: HBM2
+tck_ps: 1000           # R2 tCK_ps (1 GHz, 2 Gb/s per pin)
+structure:
+  dq: 64               # one pseudo-channel
+  bl: 4                # pseudo-channel mode burst length
+  bank_groups: 4       # R2 org bankgroup
+  banks_per_group: 4   # R2 org bank
+  rows: 32768          # R2 org row
+  columns: 128         # R2 org column = (1<<5) << 2, beats per row
+  refpb: false         # HBM2 allows REFpb; this controller supports it on LPDDR4 only (plan P8)
+timing:
+  CL:      {value: 14,   src: "R2 nCL (guesstimate)"}
+  CWL:     {value: 5,    src: "R2 nCWL (guesstimate)", alt: 4}
+  tRCD_RD: {value: 14,   src: "R2 nRCDRD (guesstimate)"}
+  tRCD_WR: {value: 12,   src: "R2 nRCDWR (guesstimate)", alt: 14}
+  tRP:     {value: 14,   src: "R2 nRP (guesstimate)"}
+  tRPab:   {value: 14,   src: "R2 nRP (PREab -> ACT uses nRP)"}
+  tRAS:    {value: 34,   src: "R2 nRAS (guesstimate)"}
+  tRC:     {value: 48,   src: "R2 nRC = nRAS + nRP"}
+  tRRD_S:  {value: 4,    src: "R2 nRRDS = max(4, ceil(4 ns / tCK)) (guesstimate)"}
+  tRRD_L:  {value: 4,    src: "R2 nRRDL (guesstimate)", alt: 6}
+  tFAW:    {value: 15,   src: "R2 nFAW = max(8, ceil(15 ns / tCK)) (guesstimate)", alt: 30}
+  tCCD_S:  {value: 2,    src: "R2 nCCDS", alt: 1}
+  tCCD_L:  {value: 4,    src: "R2 nCCDL = max(4, ceil(2.8 ns / tCK))", alt: 2}
+  tWTR_S:  {value: 6,    src: "R2 nWTRS (guesstimate)"}
+  tWTR_L:  {value: 8,    src: "R2 nWTRL (guesstimate)"}
+  tRTW:    {value: 15,   src: "R2 nRTW (JESD235D Tables 67-68 Note 23)"}
+  tRTP:    {value: 5,    src: "R2 nRTPL (guesstimate)"}
+  tWR:     {value: 16,   src: "R2 nWR (guesstimate)"}
+  tRFC:    {value: 350,  src: "R2 nRFC (8 Gb per channel, 350 ns)", alt: 260}
+  tREFI:   {value: 3900, src: "R2 nREFI = 3.9 us / tCK"}
+  tRFCpb:  {value: 0,    src: "n/a (REFpb not used on this profile)"}
+  tREFIpb: {value: 0,    src: "n/a (REFpb not used on this profile)"}
+# Simplified init sequence (not a JEDEC claim; see ddr4_2400.yaml).
+init:
+  t_reset_wait: 64     # scaled
+  n_mrs: 16            # MR0..MR15
+  t_mrd: 8
+  t_zqinit: 512        # scaled ZQ calibration delay

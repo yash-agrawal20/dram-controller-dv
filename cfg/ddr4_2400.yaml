@@ -1,0 +1,51 @@
+# DDR4-2400R, 8 Gb x8 devices on a 64-bit channel, one rank.
+# All timing values are in DRAM command clocks (tCK). scripts/gen_cfg.py checks and converts this file.
+#
+# Sources
+#   R2  = Ramulator 2.1, github.com/CMU-SAFARI/ramulator2 @ 7bead6c (2026-11-04),
+#         python/ramulator/dram/ddr4.py: org preset DDR4_8Gb_x8, timing preset DDR4_2400R,
+#         secondary timings resolved by DDR4.resolve_secondary_timings (1 KB page).
+#   DS3 = DRAMSim3, github.com/umd-memsys/DRAMSim3 @ 2981759, configs/DDR4_8Gb_x8_2400.ini
+#         (listed in `alt` where it differs; DS3 models the 17-17-17 bin).
+#   JEDEC rule forms (which command pairs a parameter constrains) follow R2's timing_constraints
+#   table; see docs/timing_rules.md.
+name: DDR4_2400
+tck_ps: 833            # R2 tCK_ps
+structure:
+  dq: 64               # channel data width in bits (8 x8 devices)
+  bl: 8                # burst length (beats); a burst takes bl/2 clocks
+  bank_groups: 4       # R2 org bankgroup
+  banks_per_group: 4   # R2 org bank
+  rows: 65536          # R2 org row
+  columns: 1024        # R2 org column (beats per row per device)
+  refpb: false         # DDR4 has all-bank refresh only
+timing:
+  CL:      {value: 16,   src: "R2 nCL",   alt: 17}
+  CWL:     {value: 12,   src: "R2 nCWL"}
+  tRCD_RD: {value: 16,   src: "R2 nRCD",  alt: 17}
+  tRCD_WR: {value: 16,   src: "R2 nRCD",  alt: 17}
+  tRP:     {value: 16,   src: "R2 nRP",   alt: 17}
+  tRPab:   {value: 16,   src: "R2 nRP (PREab -> ACT uses nRP)", alt: 17}
+  tRAS:    {value: 39,   src: "R2 nRAS"}
+  tRC:     {value: 55,   src: "R2 nRC",   alt: 56}
+  tRRD_S:  {value: 4,    src: "R2 nRRDS (1 KB page)"}
+  tRRD_L:  {value: 6,    src: "R2 nRRDL (1 KB page)"}
+  tFAW:    {value: 26,   src: "R2 nFAW (1 KB page)"}
+  tCCD_S:  {value: 4,    src: "R2 nCCDS"}
+  tCCD_L:  {value: 6,    src: "R2 nCCDL"}
+  tWTR_S:  {value: 3,    src: "R2 nWTRS"}
+  tWTR_L:  {value: 9,    src: "R2 nWTRL"}
+  tRTW:    {value: 10,   src: "R2 RD->WR = nCL + nBL + 2 - nCWL = 16 + 4 + 2 - 12"}
+  tRTP:    {value: 9,    src: "R2 nRTP"}
+  tWR:     {value: 18,   src: "R2 nWR"}
+  tRFC:    {value: 421,  src: "R2 nRFC = ceil(350 ns / 0.833 ns), 8 Gb", alt: 420}
+  tREFI:   {value: 9363, src: "R2 nREFI = 7.8 us / 0.833 ns", alt: 9360}
+  tRFCpb:  {value: 0,    src: "n/a (no per-bank refresh)"}
+  tREFIpb: {value: 0,    src: "n/a (no per-bank refresh)"}
+# Simplified init sequence (spec 3.2 item 8). Not a JEDEC claim: the reset wait is scaled down
+# from 500 us so reset tests stay short.
+init:
+  t_reset_wait: 64     # scaled (real tINIT is ~600k clocks)
+  n_mrs: 7             # MR0..MR6
+  t_mrd: 8             # clocks between MRS commands (DDR4 tMRD = 8 nCK)
+  t_zqinit: 1024       # DDR4 tZQinit = 1024 nCK

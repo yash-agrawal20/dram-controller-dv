@@ -1,0 +1,121 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 600" font-family="Helvetica, Arial, sans-serif" font-size="13">
+  <title>mc_lite block diagram</title>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#333"/>
+    </marker>
+    <style>
+      .blk { fill: #eef3fb; stroke: #34558b; stroke-width: 1.5; rx: 6; }
+      .ctl { fill: #f6f1e7; stroke: #8b6a34; stroke-width: 1.5; rx: 6; }
+      .tb  { fill: #f2f2f2; stroke: #777; stroke-width: 1.2; stroke-dasharray: 6 4; rx: 6; }
+      .ln  { stroke: #333; stroke-width: 1.4; fill: none; marker-end: url(#a); }
+      .bus { stroke: #333; stroke-width: 3; fill: none; marker-end: url(#a); }
+      .t   { text-anchor: middle; }
+      .h   { font-weight: bold; }
+      .s   { font-size: 11px; fill: #444; }
+    </style>
+  </defs>
+
+  <!-- chip boundary -->
+  <rect x="150" y="20" width="610" height="560" fill="none" stroke="#34558b" stroke-width="2" rx="10"/>
+  <text x="170" y="42" class="h">mc_lite</text>
+
+  <!-- external ports -->
+  <text x="20" y="150" class="h">AXI4 slave</text>
+  <text x="20" y="166" class="s">AR / AW / W (in)</text>
+  <text x="20" y="250" class="s">R / B (out)</text>
+  <text x="20" y="470" class="h">APB3 slave</text>
+  <text x="20" y="486" class="s">config, counters</text>
+
+  <!-- front end -->
+  <rect x="180" y="110" width="130" height="70" class="blk"/>
+  <text x="245" y="138" class="t h">axi_fe</text>
+  <text x="245" y="156" class="t s">IDs, posted B (P6)</text>
+  <text x="245" y="170" class="t s">same-ID order (P5)</text>
+
+  <rect x="340" y="110" width="110" height="70" class="blk"/>
+  <text x="395" y="138" class="t h">addr_map</text>
+  <text x="395" y="156" class="t s">RoBaCo | BG-XOR</text>
+
+  <rect x="480" y="70" width="130" height="55" class="blk"/>
+  <text x="545" y="94" class="t h">cmd_queue</text>
+  <text x="545" y="111" class="t s">reads, 16, ages</text>
+
+  <rect x="480" y="140" width="130" height="60" class="blk"/>
+  <text x="545" y="164" class="t h">wbuf</text>
+  <text x="545" y="180" class="t s">16, hi/lo watermark,</text>
+  <text x="545" y="193" class="t s">RAW forwarding</text>
+
+  <!-- scheduler -->
+  <rect x="460" y="240" width="170" height="80" class="blk"/>
+  <text x="545" y="264" class="t h">scheduler</text>
+  <text x="545" y="282" class="t s">FCFS | FR-FCFS + starvation cap</text>
+  <text x="545" y="297" class="t s">page policy, drain mode</text>
+  <text x="545" y="311" class="t s">one command / cycle (P9)</text>
+
+  <rect x="300" y="360" width="150" height="70" class="blk"/>
+  <text x="375" y="386" class="t h">timing_tracker</text>
+  <text x="375" y="403" class="t s">earliest-allowed counters</text>
+  <text x="375" y="417" class="t s">tFAW 4-entry window (P4)</text>
+
+  <rect x="480" y="360" width="130" height="70" class="blk"/>
+  <text x="545" y="386" class="t h">bank_fsm [N]</text>
+  <text x="545" y="403" class="t s">IDLE / ACT / ACTIVE(row)</text>
+  <text x="545" y="417" class="t s">/ PRE / REF</text>
+
+  <rect x="640" y="360" width="105" height="70" class="blk"/>
+  <text x="692" y="386" class="t h">refresh</text>
+  <text x="692" y="403" class="t s">tREFI, debt 0..8</text>
+  <text x="692" y="417" class="t s">REFpb (LPDDR4)</text>
+
+  <rect x="180" y="220" width="130" height="55" class="blk"/>
+  <text x="245" y="244" class="t h">rd_return</text>
+  <text x="245" y="261" class="t s">CL delay, ID tag</text>
+
+  <!-- control -->
+  <rect x="180" y="450" width="150" height="70" class="ctl"/>
+  <text x="255" y="476" class="t h">apb_regs</text>
+  <text x="255" y="493" class="t s">timing (idle-only, P7),</text>
+  <text x="255" y="507" class="t s">policy, perf counters</text>
+
+  <rect x="360" y="460" width="110" height="50" class="ctl"/>
+  <text x="415" y="482" class="t h">init</text>
+  <text x="415" y="498" class="t s">reset, MRS, ZQ</text>
+
+  <!-- profile -->
+  <rect x="500" y="460" width="245" height="50" class="ctl"/>
+  <text x="622" y="482" class="t h">mc_cfg_pkg (generated)</text>
+  <text x="622" y="498" class="t s">PROFILE: DDR4 | LPDDR4 | HBM2 (P1)</text>
+
+  <!-- testbench side -->
+  <rect x="800" y="200" width="185" height="110" class="tb"/>
+  <text x="892" y="225" class="t h">dram_model</text>
+  <text x="892" y="243" class="t s">sparse storage, bank state,</text>
+  <text x="892" y="258" class="t s">every rule in timing_rules.md</text>
+  <text x="892" y="280" class="t h">dram_timing_checker</text>
+  <text x="892" y="297" class="t s">bound SVA, one per rule</text>
+  <text x="892" y="330" class="t s">(testbench, not RTL)</text>
+
+  <!-- arrows -->
+  <path d="M120,145 L180,145" class="ln"/>
+  <path d="M310,145 L340,145" class="ln"/>
+  <path d="M450,135 L480,100" class="ln"/>
+  <path d="M450,155 L480,170" class="ln"/>
+  <path d="M545,125 L545,140" class="ln" stroke-dasharray="3 3"/>
+  <text x="560" y="137" class="s">RAW check</text>
+  <path d="M545,200 L545,240" class="ln"/>
+  <path d="M620,100 L650,100 L650,250 L630,250" class="ln"/>
+  <path d="M460,300 L420,300 L420,360" class="ln"/>
+  <text x="380" y="345" class="s">can_issue?</text>
+  <path d="M545,320 L545,360" class="ln"/>
+  <path d="M692,360 L692,300 L630,300" class="ln"/>
+  <path d="M630,280 L800,240" class="bus"/>
+  <text x="660" y="225" class="s">DRAM command bus</text>
+  <text x="660" y="240" class="s">cmd, bg, bank, row, col, wdata</text>
+  <path d="M800,270 L700,330 L270,330 L270,275" class="ln"/>
+  <text x="705" y="345" class="s">rdata / rvalid</text>
+  <path d="M180,247 L120,247" class="ln"/>
+  <path d="M120,475 L180,475" class="ln"/>
+  <path d="M330,470 L360,480" class="ln"/>
+  <path d="M255,450 L255,400 L300,400" class="ln"/>
+</svg>

@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+*.pyc
+build/
+obj_dir/
+*.vcd
+*.fst
+# formal run directories (sby writes <name>_<task>/)
+formal/**/*_prove/
+formal/**/*_cover/
+formal/**/*_bmc/

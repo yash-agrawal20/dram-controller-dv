@@ -1,0 +1,52 @@
+# LPDDR4-3200, 8 Gb x16 device, one 16-bit channel (4 Gb per channel), one rank.
+# All timing values are in DRAM command clocks (tCK). scripts/gen_cfg.py checks and converts this file.
+#
+# Sources
+#   R1  = Ramulator 1, github.com/CMU-SAFARI/ramulator @ 214f635 (2023-08-29), src/LPDDR4.h speed
+#         entry LPDDR4_3200 and src/LPDDR4.cpp tables (org LPDDR4_8Gb_x16 = 4 Gb per channel).
+#         Ramulator 2.1 no longer ships LPDDR4, so R1 is the primary source here.
+#         R1 already converts JESD209-4's multi-cycle LPDDR4 commands to 1-cycle commands, the
+#         same convention as this controller's abstract command bus. Its notes: CL/RCD/RP are
+#         adjusted for that conversion, so tRP = 27 is not ceil(18 ns / 0.625 ns) = 29.
+#   DS3 = DRAMSim3 @ 2981759 has LPDDR4 only at 2400 (configs/LPDDR4_8Gb_x16_2400.ini), so it
+#         is not used for values here; see docs/timing_table.md.
+#   No bank groups: the _S and _L forms are equal (gen_cfg.py checks this).
+name: LPDDR4_3200
+tck_ps: 625            # R1 tCK = 0.625 ns
+structure:
+  dq: 16               # one x16 channel
+  bl: 16               # burst length (beats); a burst takes bl/2 = 8 clocks
+  bank_groups: 1       # none
+  banks_per_group: 8   # R1 org: 8 banks
+  rows: 32768          # R1 org LPDDR4_8Gb_x16: 1<<15
+  columns: 1024        # R1 org: 1<<10
+  refpb: true          # LPDDR4 per-bank refresh (REFpb) is supported
+timing:
+  CL:      {value: 32,   src: "R1 nCL = 29 + 3"}
+  CWL:     {value: 18,   src: "R1 nCWL = 15 + 3"}
+  tRCD_RD: {value: 29,   src: "R1 nRCD"}
+  tRCD_WR: {value: 29,   src: "R1 nRCD"}
+  tRP:     {value: 27,   src: "R1 nRPpb = 29 - 2"}
+  tRPab:   {value: 32,   src: "R1 nRPab = 34 - 2"}
+  tRAS:    {value: 68,   src: "R1 nRAS"}
+  tRC:     {value: 95,   src: "R1 nRC"}
+  tRRD_S:  {value: 16,   src: "R1 nRRD"}
+  tRRD_L:  {value: 16,   src: "R1 nRRD (no bank groups)"}
+  tFAW:    {value: 64,   src: "R1 nFAW"}
+  tCCD_S:  {value: 8,    src: "R1 nCCD"}
+  tCCD_L:  {value: 8,    src: "R1 nCCD (no bank groups)"}
+  tWTR_S:  {value: 17,   src: "R1 WR->RD = nCWL + nBL + nWTR + 1; nWTR = 16, the +1 folded in here"}
+  tWTR_L:  {value: 17,   src: "as tWTR_S (no bank groups)"}
+  tRTW:    {value: 26,   src: "R1 RD->WR = nCL + nBL + nDQSCK + 1 - nCWL = 32 + 8 + 3 + 1 - 18"}
+  tRTP:    {value: 14,   src: "R1 nRTP = 12 + 2"}
+  tWR:     {value: 28,   src: "R1 nWR = 29 - 1"}
+  tRFC:    {value: 288,  src: "R1 RFCAB_TABLE[4 Gb/ch][3200] (180 ns)"}
+  tREFI:   {value: 6247, src: "R1 REFI_TABLE[1X][3200] (3.904 us)"}
+  tRFCpb:  {value: 144,  src: "R1 RFCPB_TABLE[4 Gb/ch][3200] (90 ns)"}
+  tREFIpb: {value: 780,  src: "tREFI / 8 banks (JESD209-4 tREFIpb = tREFI / 8), rounded down"}
+# Simplified init sequence (not a JEDEC claim; see ddr4_2400.yaml).
+init:
+  t_reset_wait: 64     # scaled
+  n_mrs: 8             # MRW writes
+  t_mrd: 10            # tMRW = 10 nCK
+  t_zqinit: 1600       # tZQCAL = 1 us
