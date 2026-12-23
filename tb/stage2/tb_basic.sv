@@ -40,7 +40,11 @@ module tb_basic;
   bank_state_e            bank_state [N_BANKS];
 
   mc_core dut (.*);
-  dram_stub stub (.clk, .rst_n, .tim, .cmd(dram_cmd), .bg(dram_bg), .bank(dram_bank),
+`ifdef MC_USE_MODEL
+  dram_model stub (.clk,
+`else
+  dram_stub stub (.clk,
+`endif .rst_n, .tim, .cmd(dram_cmd), .bg(dram_bg), .bank(dram_bank),
                   .row(dram_row), .col(dram_col), .wvalid(dram_wvalid), .wdata(dram_wdata),
                   .wmask(dram_wmask), .rvalid(dram_rvalid), .rdata(dram_rdata));
 
@@ -161,7 +165,11 @@ module tb_basic;
 
     // ---------------- checks ----------------
     if (n_rsp != n_rd)            begin errors++; $display("TB ERROR: %0d reads, %0d responses", n_rd, n_rsp); end
+`ifdef MC_USE_MODEL
+    if (stub.n_viol != 0)         begin errors++; $display("TB ERROR: DRAM model saw %0d violations", stub.n_viol); end
+`else
     if (stub.errors != 0)         begin errors++; $display("TB ERROR: stub saw %0d protocol errors", stub.errors); end
+`endif
     if (err_ref_overflow || err_wr_late || err_rd_orphan) begin errors++; $display("TB ERROR: controller error flags ovf=%0b late=%0b orphan=%0b", err_ref_overflow, err_wr_late, err_rd_orphan); end
     if (max_debt > REF_POSTPONE_MAX) begin errors++; $display("TB ERROR: refresh debt reached %0d", max_debt); end
     if (n_ref + n_refpb < 3)      begin errors++; $display("TB ERROR: only %0d refreshes", n_ref + n_refpb); end

@@ -83,12 +83,14 @@ Order chosen so each block is testable alone:
 - Lint clean (`verilator --lint-only -Wall`) **and** `yosys read_verilog -sv` clean, from day one.
 - **Done when:** both linters are clean; a tiny directed SV bench (no UVM) does write-then-read on one bank.
 
-### Stage 3: DRAM model + self-test (~6 h)
+### Stage 3: DRAM model + self-test (~6 h) - done 2026-12-23
 - `tb/model/dram_model.sv`: sparse associative storage, per-bank state, illegal-command and timing checks
   that print rule, both commands and the cycle gap; read data at CL, write data at CWL.
 - Directed self-test driving the model alone: one legal and one illegal sequence **per rule**; every illegal
   one must fire exactly its own error (negative control).
 - **Done when:** self-test passes for all three profiles; each rule has a passing and a firing case.
+- Result: 74 / 83 / 74 checks pass (DDR4 / LPDDR4 / HBM2); three planted model bugs each caught; the Stage 2
+  sweep behind the model gives 39/39 with 0 violations. Details and the forced rule pairs in `docs/dram_model.md`.
 
 ### Stage 4: Full features (~10 h)
 - FR-FCFS with starvation cap N (register), closed-page (RDA/WRA) and optional adaptive close-after-K.

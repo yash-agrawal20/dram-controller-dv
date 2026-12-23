@@ -61,7 +61,9 @@ They are a subset of the public JEDEC rules, enough for this controller. This is
 Notes:
 - The scopes nest. A rule at BG scope also applies within a single bank, and a rule at rank scope also
   applies within a BG. Where two rules cover the same command pair, the larger gap binds. For example, two
-  RDs to the same bank group are bound by tCCD_L, not by tCCD_S.
+  RDs to the same bank group are bound by tCCD_L, not by tCCD_S. The model and the checker therefore check a
+  same-group pair only against the _L rule and a different-group pair only against the _S rule, so one wrong gap
+  gives one report ([dram_model.md](dram_model.md), "Rule partition").
 - T15 needs the times of the last 4 ACTs, kept as a sliding window. A counter that resets every tFAW
   cycles is not equivalent: it allows 8 ACTs in a window that straddles the reset. Mutant M-FAW tests this.
 - On LPDDR4 (tFAW = 64 = 4 x tRRD_S) and HBM2 (tFAW = 15 < 4 x tRRD_S = 16), tRRD alone keeps any 5 ACTs
