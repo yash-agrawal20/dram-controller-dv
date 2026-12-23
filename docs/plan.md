@@ -110,6 +110,11 @@ Order chosen so each block is testable alone:
   a cover per assertion, plus protocol rules (no RD/WR to a closed bank, no ACT to an open bank, nothing in tRFC).
 - Negative control: replay the Stage 3 illegal sequences through the checker; each fires its own assertion.
 - **Done when:** checker clean on the Stage 4 bench, every illegal sequence caught, every cover reached.
+- Result: 44 command-bus rules + 3 controller rules, one assertion and one cover each (`tb/sva/`, bound into
+  `mc_core`; `docs/sva_checker.md`). Negative control: the self-test's illegal sequences agree with the model on
+  every case (75 / 84 / 75), and fault injection catches C01, C02, C05 (9/9). 0 failures in 306 bench runs
+  (sweep_lite 132, Stage 2 bench 57 + 57). Covers: all reached or explained (`docs/sva_report.md`, generated).
+  Found: a checker bug in C01 (fixed), and the cap's head-of-line cascade under overload (open for a decision).
 
 ### Stage 6: UVM environment + tests (~12 h)
 - Copy the bridge's AXI4-Lite and APB agents, RAL, scoreboard skeleton and `regress.py` (path: the MooresLab

@@ -11,6 +11,8 @@ if [[ "${MODEL:-0}" == 1 ]]; then MEM=(tb/model/dram_model.sv); DEF+=("+define+M
 W="$WORK_ROOT/basic_$P$SUF"; mkdir -p "$W"
 cd "$MC_ROOT"
 mapfile -t FILES < <(grep -vE '^\s*(#|$)' rtl/rtl.f)
+mapfile -t SVA < <(grep -vE '^\s*(#|$)' tb/sva/sva.f)
+FILES+=("${SVA[@]}")
 STAMP="$W/stamp"; NEW=0
 for f in "${FILES[@]}" tb/stage2/*.sv "${MEM[@]}"; do [[ "$f" -nt "$STAMP" ]] && NEW=1; done
 if [[ $NEW -eq 1 || ! -x "$W/obj/Vtb_basic.exe" ]]; then
@@ -24,5 +26,5 @@ TAG="$(printf '%s' "$*" | tr -c 'A-Za-z0-9=' '_')"
 LOG="$W/run_${TAG:-default}.log"
 SEEDARG=(); for a in "$@"; do [[ "$a" == +SEED=* ]] && SEEDARG=("+verilator+seed+${a#+SEED=}"); done
 "$W/obj/Vtb_basic.exe" "${SEEDARG[@]}" "$@" 2>&1 | tr -d '\r' > "$LOG"
-grep -E "^TB|STUB ERROR|DRAM_MODEL|%Error|Assertion" "$LOG" | head -30
+grep -E "^TB|STUB ERROR|DRAM_MODEL|SVA FAIL|SVA_SUMMARY|%Error|Assertion" "$LOG" | head -30
 grep -q "TB_RESULT: PASS" "$LOG"

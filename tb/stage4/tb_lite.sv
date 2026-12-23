@@ -5,6 +5,12 @@
 //   +FCFS +CLOSED +ADAPT +XOR +NOPOSTPONE +REFPB +NOSTARVE +CAP=<n> +WMLO=<n> +WMHI=<n>
 // Test plusargs: +TEST=random (default) | starve,  +N=<ops> +SEED=<n> +ERR=<percent unsupported bursts>
 //                +TRACE (print every DRAM command except row-0 reads, with the scheduler's oldest wait)
+//                +TREFI=<n> +TREFIPB=<n> (write T_TREFI / T_TREFIPB: refresh stress, debt reaches the limit)
+// Negative control for the controller assertions (Stage 5): +INJECT=C01|C02|C05 forces a fault into the
+// controller so that its rule breaks. The run must then FAIL with that SVA rule among the failures:
+//   C01  refresh never urgent (ref_urgent forced low): the refresh debt passes 8;
+//   C02  the cap never engages (the scheduler's `starving` forced low), with +TEST=starve;
+//   C05  no same-ID ordering (the scheduler's id_blk forced low): reads of one ID overtake each other.
 //
 // random: N random AXI reads/writes (16 IDs, 4 rows x all banks x 8 columns, 25 % partial strobes, a few
 // unsupported bursts), many reads outstanding, random R/B back-pressure. Checks:
@@ -74,7 +80,8 @@ module tb_lite;
   // ---------------- bookkeeping ----------------
   int     errors = 0, seed = 1, n_ops = 2000, err_pct = 2;
   longint cyc = 0;
-  string  test = "random";
+  string  test = "random", inject = "";
+  int     trefi;
   int     n_rd_ok = 0, n_rd_err = 0, n_wr_ok = 0, n_wr_err = 0, n_rsp = 0, n_b = 0;
   int     n_drain = 0, n_ref_bus = 0;
   bit     trace = 0;
@@ -282,6 +289,8 @@ module tb_lite;
                         cfg.sched_mode}), 1'b0, "CTRL");
     apb_wr(12'h00C, 32'(cap), 1'b0, "STARVE_CAP");
     apb_wr(12'h014, 32'({wmhi[4:0], 3'b0, wmlo[4:0]}), 1'b0, "WBUF_WM");
+    if ($value$plusargs("TREFI=%d", trefi))   apb_wr(12'h08C, 32'(trefi), 1'b0, "T_TREFI");
+    if ($value$plusargs("TREFIPB=%d", trefi)) apb_wr(12'h094, 32'(trefi), 1'b0, "T_TREFIPB");
     apb_rd(12'h008, q);
     if (q[6:0] !== 7'({cfg.refpb_en && (REFPB_EN != 0), cfg.ref_postpone_en, cfg.starve_en, cfg.addr_map,
                        cfg.page_policy, cfg.sched_mode}))
@@ -394,6 +403,10 @@ module tb_lite;
     if (int'(c[5]) < ref_lo || int'(c[5]) > ref_hi + 1)
       fail($sformatf("REF_COUNT %0d, bus showed %0d..%0d", c[5], ref_lo, ref_hi));
     if (u_model.n_viol != 0) fail($sformatf("DRAM model saw %0d violations", u_model.n_viol));
+    if (u_dut.u_core.u_tchk.n_fail_total != 0)
+      fail($sformatf("command-bus SVA: %0d failures", u_dut.u_core.u_tchk.n_fail_total));
+    if (u_dut.u_core.u_cchk.n_fail_total != 0)
+      fail($sformatf("controller SVA: %0d failures", u_dut.u_core.u_cchk.n_fail_total));
     $display("TB: reads %0d (+%0d unsupported), writes %0d (+%0d unsupported); hit %0d miss %0d conflict %0d; ref %0d postponed %0d; fwd %0d starve %0d; drain entered %0d; mean read latency %0.1f",
              n_rd_ok, n_rd_err, n_wr_ok, n_wr_err, c[2], c[3], c[4], c[5], c[6], c[10], c[9], n_drain,
              (n_rd_ok + n_rd_err) ? real'({c[8], c[7]}) / real'(n_rd_ok + n_rd_err) : 0.0);
@@ -412,6 +425,15 @@ module tb_lite;
     wait (init_done);
     reg_checks_idle();
     configure();
+    if ($value$plusargs("INJECT=%s", inject)) begin
+      $display("TB: fault injected for %s", inject);
+      case (inject)
+        "C01":   force u_dut.u_core.ref_urgent = 1'b0;
+        "C02":   force u_dut.u_core.u_sched.starving = 1'b0;
+        "C05":   force u_dut.u_core.u_sched.id_blk = '0;
+        default: fail($sformatf("unknown +INJECT=%s", inject));
+      endcase
+    end
     case (test)
       "random": test_random();
       "starve": test_starve();

@@ -195,6 +195,8 @@ module tb_basic;
     if (err_ref_overflow || err_wr_late || err_rd_orphan) begin errors++; $display("TB ERROR: controller error flags ovf=%0b late=%0b orphan=%0b", err_ref_overflow, err_wr_late, err_rd_orphan); end
     if (max_debt > REF_POSTPONE_MAX) begin errors++; $display("TB ERROR: refresh debt reached %0d", max_debt); end
     if (n_ref + n_refpb < 3)      begin errors++; $display("TB ERROR: only %0d refreshes", n_ref + n_refpb); end
+    if (dut.u_tchk.n_fail_total != 0) begin errors++; $display("TB ERROR: command-bus SVA: %0d failures", dut.u_tchk.n_fail_total); end
+    if (dut.u_cchk.n_fail_total != 0) begin errors++; $display("TB ERROR: controller SVA: %0d failures", dut.u_cchk.n_fail_total); end
     $display("TB: %0d writes, %0d reads, %0d responses; ACT %0d RD %0d WR %0d RDA %0d WRA %0d PRE %0d PREA %0d REF %0d REFpb %0d MRS %0d; max debt %0d; cycles %0d",
              n_wr, n_rd, n_rsp, stub.n_cmd[CMD_ACT], stub.n_cmd[CMD_RD], stub.n_cmd[CMD_WR],
              stub.n_cmd[CMD_RDA], stub.n_cmd[CMD_WRA], stub.n_cmd[CMD_PRE], stub.n_cmd[CMD_PREA],

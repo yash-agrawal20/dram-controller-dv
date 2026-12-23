@@ -7,6 +7,16 @@
 //             (listed in docs/dram_model.md; each companion is computed here, not hard-coded per profile).
 // Plus a data test: written bursts read back with masks, beat 0 exactly CL after the RD (D01).
 //
+// Stage 5: the SVA checker (tb/sva/dram_timing_checker.sv) watches the same bus. Every case is judged twice,
+// against the model and against the checker, which must fire exactly the same rules, except:
+//   - two write bursts overlapping on the bus (T12 / T17 illegal cases): the model also reports D02 (it expects
+//     one burst's beats after the other); the checker sees the union of the two windows driven and reports
+//     only the overlap (D03);
+//   - two read bursts overlapping (T11 / T16 illegal cases): the model cannot return both at once, so it
+//     plays the second burst after the first, one or more cycles late; the checker sees rvalid outside every
+//     read window and also reports D01. Both are the documented companions of an overlap (D03);
+//   - C04 (an encoding outside cmd_e): only the checker has the rule; the model ignores the value.
+//
 // Driving convention: the bench drives the bus on falling edges; the model samples on the next rising edge.
 // Step k of the bench is one cycle, so a gap of N steps between two commands is a gap of N cycles to the model.
 module tb_model_selftest;
@@ -29,6 +39,7 @@ module tb_model_selftest;
   logic [DATA_W-1:0]    rdata;
 
   dram_model #(.MAX_PRINT(3)) u_model (.*);
+  dram_timing_checker #(.MAX_PRINT(2)) u_chk (.clk, .rst_n, .tim, .cmd, .bg, .bank, .wvalid, .rvalid);
 
   // ---------------- profile numbers ----------------
   localparam int B = BURST_CLK;
@@ -46,10 +57,11 @@ module tb_model_selftest;
   logic [BG_W-1:0] bg_force = '0;    // S06 injection
   bit     use_bg_force = 1'b0;
 
+  bit force_cmd = 1'b0;               // C04 injection: drive encoding 11 for one step
   task automatic tick();
     @(negedge clk);
     if (rvalid) rmon.push_back('{st: step, d: rdata});
-    cmd = CMD_NOP;
+    cmd = force_cmd ? cmd_e'(4'd11) : CMD_NOP;
     if (wsched.exists(step)) begin
       wvalid = 1'b1; wdata = wsched[step].d; wmask = wsched[step].m;
       wsched.delete(step);
@@ -93,8 +105,11 @@ module tb_model_selftest;
   // ---------------- case framework ----------------
   string all_rules [$] = '{"T01","T02","T03","T04","T05","T06","T07","T08","T09","T10","T11","T12","T13","T14",
                            "T15","T16","T17","T18","T19","T20","T21","T22","T23","T24","T25","T26","T27","T28",
-                           "T29","T30","T31","T32","T33","D02","D03","S01","S02","S03","S04","S05","S06","C03"};
-  int  n_pass, n_fail;
+                           "T29","T30","T31","T32","T33","D02","D03","S01","S02","S03","S04","S05","S06","C03",
+                           "C04"};
+  // rules only the checker has; the D01 data case is separate (data_test)
+  string chk_only [$] = '{"C04", "D01"};
+  int  n_pass, n_fail, n_pass_c, n_fail_c;
   bit  legal_ok [string], illegal_ok [string], na [string];
 
   task automatic reset_and_init(input bit do_init = 1'b1);
@@ -111,31 +126,54 @@ module tb_model_selftest;
       nop(INIT_T_ZQINIT + 1);
     end
     u_model.clear_counts();
+    u_chk.clear_counts();
   endtask
 
-  // Compare the rules that fired with the expected set; print the verdict.
-  task automatic finish_case(input string rule, input bit illegal, input string exp [$]);
-    string got [$], s_got, s_exp;
-    bit ok;
+  function automatic string join_ids(input string q [$]);
+    string s;
+    s = "";
+    foreach (q[i]) s = {s, " ", q[i]};
+    return s;
+  endfunction
+
+  function automatic bit same_set(input string a [$], input string b [$]);
+    if (a.size() != b.size()) return 1'b0;
+    foreach (a[i]) if (a[i] != b[i]) return 1'b0;
+    return 1'b1;
+  endfunction
+
+  // Compare the rules that fired, in the model and in the SVA checker, with the expected sets; print the verdict.
+  // `exp_chk` is the checker's expected set; empty "?" means "same as the model's" (the usual case).
+  task automatic finish_case(input string rule, input bit illegal, input string exp [$],
+                             input string exp_chk [$] = '{"?"});
+    string got [$], got_c [$];
+    bit ok_m, ok_c;
     nop(CL + CWL + 4 * B + 8);                        // let data windows close
-    foreach (all_rules[i]) if (u_model.count(all_rules[i]) > 0) got.push_back(all_rules[i]);
-    exp.sort();
-    got.sort();
-    ok = (got.size() == exp.size());
-    if (ok) foreach (got[i]) if (got[i] != exp[i]) ok = 1'b0;
-    s_got = ""; foreach (got[i]) s_got = {s_got, " ", got[i]};
-    s_exp = ""; foreach (exp[i]) s_exp = {s_exp, " ", exp[i]};
-    if (ok) n_pass++; else n_fail++;
-    if (illegal) illegal_ok[rule] = ok; else legal_ok[rule] = ok;
-    $display("SELFTEST %-4s %-7s %s  expected {%s } got {%s }", rule, illegal ? "illegal" : "legal",
-             ok ? "PASS" : "FAIL", s_exp, s_got);
+    foreach (all_rules[i]) begin
+      if (u_model.count(all_rules[i]) > 0) got.push_back(all_rules[i]);
+      if (u_chk.fired(all_rules[i]) > 0)   got_c.push_back(all_rules[i]);
+    end
+    foreach (chk_only[i]) if (u_chk.fired(chk_only[i]) > 0 && !(chk_only[i] inside {all_rules}))
+      got_c.push_back(chk_only[i]);
+    if (exp_chk.size() == 1 && exp_chk[0] == "?") exp_chk = exp;
+    exp.sort(); got.sort(); exp_chk.sort(); got_c.sort();
+    ok_m = same_set(got, exp);
+    ok_c = same_set(got_c, exp_chk);
+    if (ok_m) n_pass++; else n_fail++;
+    if (ok_c) n_pass_c++; else n_fail_c++;
+    if (illegal) illegal_ok[rule] = ok_m && ok_c; else legal_ok[rule] = ok_m && ok_c;
+    $display("SELFTEST %-4s %-7s %s  expected {%s } got {%s }   | SVA %s expected {%s } got {%s }",
+             rule, illegal ? "illegal" : "legal", ok_m ? "PASS" : "FAIL", join_ids(exp), join_ids(got),
+             ok_c ? "PASS" : "FAIL", join_ids(exp_chk), join_ids(got_c));
   endtask
 
   // ---------------- rule sequences ----------------
   // d = 0: critical gap at its minimum; d = -1: one cycle short. `exp` gets the companions the numbers force.
   task automatic run_rule(input string id, input bit ill);
     int    d, b0, bs, bx, g4, gsum;
-    string exp [$];
+    string exp [$], exp_c [$];
+    bit    no_d02, add_d01;
+    no_d02 = 1'b0; add_d01 = 1'b0;
     d  = ill ? -1 : 0;
     b0 = 0; bs = B_SAMEBG; bx = B_DIFFBG;
     if (ill) exp.push_back(id);
@@ -154,9 +192,9 @@ module tb_model_selftest;
       // ---- bank-group scope (profiles with bank groups) ----
       "T10": begin issue(CMD_ACT, b0); at(RRD_L + d, CMD_ACT, bs); end
       "T11": begin issue(CMD_ACT, b0); at(RRD_L, CMD_ACT, bs); at(RCD_RD, CMD_RD, b0); at(CCD_L + d, CMD_RD, bs);
-                   if (ill && CCD_L - 1 < B) exp.push_back("D03"); end
+                   if (ill && CCD_L - 1 < B) begin exp.push_back("D03"); add_d01 = 1'b1; end end
       "T12": begin issue(CMD_ACT, b0); at(RRD_L, CMD_ACT, bs); at(RCD_WR, CMD_WR, b0); at(CCD_L + d, CMD_WR, bs);
-                   if (ill && CCD_L - 1 < B) begin exp.push_back("D03"); exp.push_back("D02"); end end
+                   if (ill && CCD_L - 1 < B) begin exp.push_back("D03"); exp.push_back("D02"); no_d02 = 1'b1; end end
       "T13": begin issue(CMD_ACT, b0); at(RRD_L, CMD_ACT, bs); at(RCD_WR, CMD_WR, b0);
                    at(CWL + B + WTR_L + d, CMD_RD, bs); end
       // ---- rank scope ----
@@ -172,10 +210,10 @@ module tb_model_selftest;
         if (ill && g4 < RRD_S) exp.push_back("T14");
       end
       "T16": begin issue(CMD_ACT, b0); at(RRD_S, CMD_ACT, bx); at(RCD_RD, CMD_RD, b0); at(CCD_S + d, CMD_RD, bx);
-                   if (ill && CCD_S - 1 < B) exp.push_back("D03"); end
+                   if (ill && CCD_S - 1 < B) begin exp.push_back("D03"); add_d01 = 1'b1; end end
       "T17": begin issue(CMD_ACT, b0); at(RRD_S, CMD_ACT, bx); at(RCD_WR, CMD_WR, b0); at(CCD_S + d, CMD_WR, bx);
                    // two write bursts overlapping on the bus: one bus cannot carry both, so beats go missing (D02)
-                   if (ill && CCD_S - 1 < B) begin exp.push_back("D03"); exp.push_back("D02"); end end
+                   if (ill && CCD_S - 1 < B) begin exp.push_back("D03"); exp.push_back("D02"); no_d02 = 1'b1; end end
       "T18": begin issue(CMD_ACT, b0); at(RRD_S, CMD_ACT, bx); at(RCD_WR, CMD_WR, b0);
                    at(CWL + B + WTR_S + d, CMD_RD, bx); end
       "T19": begin issue(CMD_ACT, b0); at(RCD_RD, CMD_RD, b0); at(RTW + d, CMD_WR, b0);
@@ -223,9 +261,18 @@ module tb_model_selftest;
       end
       "S06": begin bg_force = ill ? BG_W'(1) : '0; use_bg_force = 1'b1; issue(CMD_ACT, b0); end
       "C03": begin issue(CMD_ACT, bs); at(RAS, CMD_PRE, ill ? b0 : bs); end
+      // C04: an encoding outside cmd_e (11) instead of a NOP; the model has no such rule
+      "C04": begin issue(CMD_ACT, b0); if (ill) begin nop(1); force_cmd = 1'b1; tick(); force_cmd = 1'b0; end
+                   else nop(2);
+                   if (ill) begin exp.delete(); exp_c.push_back("C04"); end end
       default: $fatal(1, "TB: no sequence for %s", id);
     endcase
-    finish_case(id, ill, exp);
+    if (no_d02 || add_d01) begin
+      foreach (exp[i]) if (!(no_d02 && exp[i] == "D02")) exp_c.push_back(exp[i]);
+      if (add_d01) exp_c.push_back("D01");
+      finish_case(id, ill, exp, exp_c);
+    end else if (id == "C04") finish_case(id, ill, exp, exp_c);
+    else finish_case(id, ill, exp);
   endtask
 
   // Bank for the i-th ACT of the tFAW sequence: round-robin over the groups, so tRRD_S is the binding gap.
@@ -254,7 +301,7 @@ module tb_model_selftest;
     nop(CL + 4 * B);
     exp1 = d1;
     for (int k = 0; k < BURST_BYTES; k++) exp2[k * 8 +: 8] = m2[k] ? d2[k * 8 +: 8] : 8'hFF;
-    ok = (rmon.size() == 2 * B) && (u_model.n_viol == 0);
+    ok = (rmon.size() == 2 * B) && (u_model.n_viol == 0) && (u_chk.n_fail_total == 0);
     if (ok) begin
       ok = (rmon[0].st == s_rd1 + CL) && (rmon[B].st == s_rd2 + CL);   // D01: beat 0 exactly CL after the RD
       for (int k = 0; k < B; k++) begin
@@ -286,7 +333,7 @@ module tb_model_selftest;
     WREC = CWL + B + int'(tim.twr); RFC = tim.trfc; RFCPB = tim.trfcpb;
     B_SAMEBG = 1;
     B_DIFFBG = (HAS_BG != 0) ? N_BANK_PER_BG : 1;
-    step = 0; n_pass = 0; n_fail = 0;
+    step = 0; n_pass = 0; n_fail = 0; n_pass_c = 0; n_fail_c = 0;
     $display("SELFTEST profile %0d: %0d banks, %0d groups, burst %0d", PROFILE_ID, N_BANKS, N_BG, B);
 
     cases = all_rules;
@@ -311,8 +358,10 @@ module tb_model_selftest;
 
     n_rules = 0;
     foreach (cases[i]) if (!na.exists(cases[i])) n_rules++;
-    $display("SELFTEST_RESULT: %s  (%0d checks passed, %0d failed; %0d rule cases, %0d n/a)",
-             (n_fail == 0) ? "PASS" : "FAIL", n_pass, n_fail, n_rules, na.size());
+    $display("SELFTEST_SVA: %0d cases agree with the expected checker set, %0d do not", n_pass_c, n_fail_c);
+    $display("SELFTEST_RESULT: %s  (%0d checks passed, %0d failed; %0d rule cases, %0d n/a; SVA %0d/%0d)",
+             (n_fail == 0 && n_fail_c == 0) ? "PASS" : "FAIL", n_pass, n_fail, n_rules, na.size(),
+             n_pass_c, n_pass_c + n_fail_c);
     $finish;
   end
 endmodule

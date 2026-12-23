@@ -8,7 +8,8 @@ DEF=(); [[ "$P" != DDR4 ]] && DEF=("+define+MC_PROFILE_$P")
 W="$WORK_ROOT/lite_$P"; mkdir -p "$W"
 cd "$MC_ROOT"
 mapfile -t FILES < <(grep -vE '^\s*(#|$)' rtl/rtl.f)
-SRC=("${FILES[@]}" tb/model/dram_model.sv tb/stage4/tb_lite.sv)
+mapfile -t SVA < <(grep -vE '^\s*(#|$)' tb/sva/sva.f)
+SRC=("${FILES[@]}" "${SVA[@]}" tb/model/dram_model.sv tb/stage4/tb_lite.sv)
 STAMP="$W/stamp"; NEW=0
 for f in "${SRC[@]}"; do [[ "$f" -nt "$STAMP" ]] && NEW=1; done
 if [[ $NEW -eq 1 || ! -x "$W/obj/Vtb_lite.exe" ]]; then
@@ -22,5 +23,5 @@ TAG="$(printf '%s' "$*" | tr -c 'A-Za-z0-9=' '_')"
 LOG="$W/run_${TAG:-default}.log"
 SEEDARG=(); for a in "$@"; do [[ "$a" == +SEED=* ]] && SEEDARG=("+verilator+seed+${a#+SEED=}"); done
 "$W/obj/Vtb_lite.exe" "${SEEDARG[@]}" "$@" 2>&1 | tr -d '\r' > "$LOG"
-grep -E "^TB|DRAM_MODEL|%Error|Assertion" "$LOG" | head -30
+grep -E "^TB|DRAM_MODEL|SVA FAIL|SVA_SUMMARY|%Error|Assertion" "$LOG" | head -30
 grep -q "TB_RESULT: PASS" "$LOG"

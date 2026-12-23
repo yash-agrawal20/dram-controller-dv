@@ -5,7 +5,7 @@ set -uo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/env.sh" || exit 1
 PROFILES=("$@"); [[ ${#PROFILES[@]} -eq 0 ]] && PROFILES=(DDR4 LPDDR4 HBM2)
 cd "$MC_ROOT"
-SRC=(rtl/mc_cfg_pkg.sv rtl/mc_pkg.sv tb/model/dram_model.sv tb/model/tb_model_selftest.sv)
+SRC=(rtl/mc_cfg_pkg.sv rtl/mc_pkg.sv tb/model/dram_model.sv tb/sva/dram_timing_checker.sv tb/model/tb_model_selftest.sv)
 RC=0
 for P in "${PROFILES[@]}"; do
   DEF=(); [[ "$P" != DDR4 ]] && DEF=("+define+MC_PROFILE_$P")

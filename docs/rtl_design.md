@@ -51,7 +51,7 @@ Registers: `docs/regmap.md`.
 | D5 | timing_tracker | tFAW uses four slot counters, one per recent ACT. An ACT is legal only while a slot is free. | This is the sliding window: no more than 4 ACTs within any tFAW cycles. A counter that resets every tFAW cycles would allow 8 (mutant M-FAW). |
 | D6 | bank_fsm | The FSM stores only open/closed and the open row. ACTIVATING, PRECHARGING and REFRESHING are derived from the tracker's counters. | One timer per rule: the FSM and the tracker can never disagree about when a bank is usable. |
 | D7 | bank_fsm | RDA/WRA mark the bank closed when issued. The tracker holds the next ACT for the internal precharge (T08/T09). | No further CAS can target the bank, so the scheduler sees it as needing an ACT. |
-| D8 | refresh | Per-bank mode refreshes banks in round-robin order. One REFpb is owed every tREFIpb, and the debt limit is 8, as in all-bank mode. | Every bank is refreshed once per 8 REFpb. One debt counter serves both modes. |
+| D8 | refresh | Per-bank mode refreshes banks in round-robin order. One REFpb is owed every tREFIpb, and the debt limit is 8, as in all-bank mode. When the mode changes (CTRL, idle only), the interval in progress ends at its old length; the new length applies from the next one. | Every bank is refreshed once per 8 REFpb. One debt counter serves both modes. A switch happens while idle, when the debt has been paid, so finishing the running interval delays the first REFpb by at most one tREFI, inside the postponement allowance. |
 | D9 | wr_data, rd_return | Small FIFOs (8 deep) with credits: a WR issues only if the write-data FIFO has room, and a RD only if in-flight plus buffered responses < 8. | DRAM read data cannot be stalled, so it must always have a slot. A long programmed CWL or CL, or a stalled response port, costs bandwidth, never data. |
 | D10 | mc_core | Every DRAM-side output is registered, the command and the write data alike. | Clean outputs. Both go through the same register, so CWL is exact on the bus. |
 | D11 | scheduler | FCFS (Stage 2) is strict head-of-line: only the oldest request is served, and if its command is not legal, no request command issues that cycle. | This is the textbook baseline the FR-FCFS gain is measured against. It also preserves read/write order across the two queues, so Stage 2 needs no hazard logic. |
@@ -80,6 +80,13 @@ Registers: `docs/regmap.md`.
 - Known limit, for the perf study: the AXI data bus is 64 bits (P2), 8 bytes per cycle per direction. DDR4's
   DRAM bus moves 16 bytes per cycle, so one AXI port cannot saturate DDR4; LPDDR4 (4 B/cycle) and HBM2
   (16 B/cycle, but 2-cycle bursts) differ again. Stage 9 reports bandwidth against both limits.
+- Known limit, measured in Stage 5 (open for a decision): under overload the starvation cap does not let go.
+  Head-of-line mode serves one request at a time (PRE, tRP, ACT, tRCD, CAS: about 33 cycles on DDR4) with no
+  overlap between banks, so by the time the oldest is served the next one has also passed the cap. The random
+  sweep stays in this mode most of the time: the oldest request waits up to 1653 / 2765 / 1303 cycles beyond the
+  cap (DDR4 / LPDDR4 / HBM2, `docs/sva_report.md`), about queue depth x one request's service time. C02 holds
+  (nothing else is served); the cost is throughput. An "oldest first" cap, which lets other requests use banks
+  the oldest does not need, would keep bank parallelism; it would change C02's definition.
 
 ## Stage 2 status
 
