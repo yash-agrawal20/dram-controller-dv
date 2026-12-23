@@ -31,11 +31,13 @@ package mc_pkg;
   localparam integer QDEPTH   = 16;             // entries per request queue (spec 3.2 item 2)
   localparam integer QIDX_W   = $clog2(QDEPTH);
   localparam integer ID_W     = 4;               // AXI ID width (spec 3.1)
-  localparam integer SEQ_W    = 7;               // arrival sequence number, see req_queue [D4]
   localparam integer BURST_W  = BURST_BYTES * 8; // one DRAM burst of data
   localparam integer CNT_W    = 10;              // narrow timing counters: sums of up to four 8-bit fields
   localparam integer DEBT_W   = 4;               // refresh debt 0..REF_POSTPONE_MAX
   localparam integer RIDX_W   = (BANK_IDX_BITS > 0) ? BANK_IDX_BITS : 1;
+  localparam integer AXI_ADDR_W = 40;            // AXI address bits; above ADDR_BITS is out of range [D19]
+  localparam integer AXI_DW   = AXI_DATA_BYTES * 8;
+  localparam integer RD_LEN   = AXI_BEATS - 1;   // the only supported ARLEN/AWLEN
 
   // Controller mode bits (CTRL register, docs/regmap.md). Stage 2 uses only some of them.
   typedef struct packed {
@@ -47,14 +49,37 @@ package mc_pkg;
     logic       sched_mode;       // 0 FCFS, 1 FR-FCFS
   } ctrl_t;
 
+  // Reset value: FR-FCFS with the starvation cap, open page, RoBaCo, postponing on [D24].
   localparam ctrl_t CTRL_DEF = '{refpb_en: 1'b0, ref_postpone_en: 1'b1, starve_en: 1'b1,
-                                 addr_map: 1'b0, page_policy: 2'd0, sched_mode: 1'b0};
+                                 addr_map: 1'b0, page_policy: 2'd0, sched_mode: 1'b1};
+
+  // Policy registers that may change at any time (STARVE_CAP, ADAPT_IDLE, WBUF_WM; docs/regmap.md).
+  typedef struct packed {
+    logic [15:0]     starve_cap;  // FR-FCFS: the oldest request is served first once it waited this long [D14]
+    logic [15:0]     adapt_k;     // adaptive page policy: close a bank after this many idle cycles [D17]
+    logic [QIDX_W:0] wm_lo;       // write drain mode ends at or below this many writes
+    logic [QIDX_W:0] wm_hi;       // write drain mode starts at or above this many writes
+  } pol_t;
+  localparam pol_t POL_DEF = '{starve_cap: 16'd256, adapt_k: 16'd32,
+                               wm_lo: (QIDX_W + 1)'(4), wm_hi: (QIDX_W + 1)'(12)};
+
+  // One-cycle event pulses for the performance counters (apb_regs).
+  typedef struct packed {
+    logic hit;         // a request's CAS issued and it never needed an ACT or PRE
+    logic miss;        // ... it needed an ACT (bank closed)
+    logic conflict;    // ... it needed a PRE (another row open)
+    logic refresh;     // REF or REFpb issued
+    logic postponed;   // a refresh interval elapsed while a refresh was still owed
+    logic starve;      // a request served because of the starvation cap
+    logic fwd;         // a read served from the write buffer (RAW forwarding)
+  } ev_t;
 
   // A decoded request as stored in a queue.
   typedef struct packed {
     logic                 is_write;
+    logic                 err;      // unsupported read: answered with SLVERR, never sent to DRAM [D19]
+    logic [7:0]           len;      // ARLEN, for the number of error beats
     logic [ID_W-1:0]      id;
-    logic [SEQ_W-1:0]     seq;      // arrival order across both queues
     logic [ROW_BITS-1:0]  row;
     logic [BG_W-1:0]      bg;
     logic [RIDX_W-1:0]    bidx;     // flat bank index {bg, bank}
@@ -70,13 +95,6 @@ package mc_pkg;
   // Bank within its group.
   function automatic logic [RIDX_W-1:0] bank_in_bg(input logic [RIDX_W-1:0] b);
     return b & RIDX_W'(N_BANK_PER_BG - 1);
-  endfunction
-
-  // a is older than b, for sequence numbers that are less than half the range apart [D4].
-  function automatic logic seq_older(input logic [SEQ_W-1:0] a, input logic [SEQ_W-1:0] b);
-    logic [SEQ_W-1:0] d;
-    d = b - a;
-    return (d != 0) && !d[SEQ_W-1];
   endfunction
 
   function automatic logic is_cas(input cmd_e c);

@@ -202,5 +202,67 @@ package mc_cfg_pkg;
     trfcpb: 16'(TRFCPB_DEF),
     trefipb: 16'(TREFIPB_DEF)
   };
+
+  localparam integer N_TIMING         = 22;
+  localparam integer TIMING_REG_BASE  = 'h040;
+  function automatic logic [31:0] timing_get(input timing_t t, input int unsigned idx);
+    case (idx)
+      0: return 32'(t.cl);
+      1: return 32'(t.cwl);
+      2: return 32'(t.trcd_rd);
+      3: return 32'(t.trcd_wr);
+      4: return 32'(t.trp);
+      5: return 32'(t.trpab);
+      6: return 32'(t.tras);
+      7: return 32'(t.trc);
+      8: return 32'(t.trrd_s);
+      9: return 32'(t.trrd_l);
+      10: return 32'(t.tfaw);
+      11: return 32'(t.tccd_s);
+      12: return 32'(t.tccd_l);
+      13: return 32'(t.twtr_s);
+      14: return 32'(t.twtr_l);
+      15: return 32'(t.trtw);
+      16: return 32'(t.trtp);
+      17: return 32'(t.twr);
+      18: return 32'(t.trfc);
+      19: return 32'(t.trefi);
+      20: return 32'(t.trfcpb);
+      21: return 32'(t.trefipb);
+      default: return '0;
+    endcase
+  endfunction
+  /* verilator lint_off UNUSEDSIGNAL */  // a register write uses only the field's width
+  function automatic timing_t timing_set(input timing_t t, input int unsigned idx, input logic [31:0] v);
+    timing_t r;
+    r = t;
+    case (idx)
+      0: r.cl = v[7:0];
+      1: r.cwl = v[7:0];
+      2: r.trcd_rd = v[7:0];
+      3: r.trcd_wr = v[7:0];
+      4: r.trp = v[7:0];
+      5: r.trpab = v[7:0];
+      6: r.tras = v[7:0];
+      7: r.trc = v[7:0];
+      8: r.trrd_s = v[7:0];
+      9: r.trrd_l = v[7:0];
+      10: r.tfaw = v[7:0];
+      11: r.tccd_s = v[7:0];
+      12: r.tccd_l = v[7:0];
+      13: r.twtr_s = v[7:0];
+      14: r.twtr_l = v[7:0];
+      15: r.trtw = v[7:0];
+      16: r.trtp = v[7:0];
+      17: r.twr = v[7:0];
+      18: r.trfc = v[15:0];
+      19: r.trefi = v[15:0];
+      20: r.trfcpb = v[15:0];
+      21: r.trefipb = v[15:0];
+      default: ;
+    endcase
+    return r;
+  endfunction
+  /* verilator lint_on UNUSEDSIGNAL */
 endpackage
 /* verilator lint_on UNUSEDPARAM */

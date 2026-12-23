@@ -1,10 +1,12 @@
 // tb_basic: Stage 2 directed bench for mc_core (no UVM; the UVM environment is Stage 6).
 //
-// Plusargs: +N=<ops> +SEED=<n> (scripts/run_basic.sh turns it into +verilator+seed+<n>) +CLOSED (closed page) +XOR (BG-XOR map) +NOPOSTPONE +REFPB
+// Plusargs: +N=<ops> +SEED=<n> (scripts/run_basic.sh turns it into +verilator+seed+<n>) +CLOSED (closed page)
+//           +ADAPT (adaptive page) +XOR (BG-XOR map) +NOPOSTPONE +REFPB +FCFS (default since Stage 4: FR-FCFS)
+//           +DEBTTRACE (print every change of the refresh debt)
 // Checks:
 //   - a write then a read of the same address returns the written data (the Stage 2 gate);
 //   - N random reads/writes over 4 rows x all banks x 8 columns return reference data, in request
-//     order (FCFS serves strictly oldest-first, so the order is total, not just per ID);
+//     order: total order under FCFS (strictly oldest-first), per-ID order under FR-FCFS (P5);
 //   - every read gets its response; the stub sees no CAS to a closed bank or ACT to an open bank;
 //   - refresh: REF (or REFpb) commands appear while idle, and the debt never exceeds 8;
 //   - the controller's own error flags (refresh overflow, late write data, orphan read data) stay 0.
@@ -19,6 +21,11 @@ module tb_basic;
 
   timing_t tim;
   ctrl_t   ctrl;
+  pol_t    pol = POL_DEF;
+  logic                   rd_req_err = 1'b0, rsp_err, drain_mode;
+  logic [7:0]             rd_req_len = 8'(RD_LEN), rsp_len;
+  logic [QIDX_W:0]        rq_count, wq_count;
+  ev_t                    ev;
   logic                   rd_req_valid = 0, rd_req_ready, wr_req_valid = 0, wr_req_ready;
   logic [ID_W-1:0]        rd_req_id = '0, wr_req_id = '0;
   logic [ADDR_BITS-1:0]   rd_req_addr = '0, wr_req_addr = '0;
@@ -54,6 +61,8 @@ module tb_basic;
   exp_t   exp_q [$];
   int     n_rd = 0, n_wr = 0, n_rsp = 0, errors = 0, max_debt = 0, n_ref = 0, n_refpb = 0;
   int     seed = 1, n_ops = 400;
+  bit     debt_trace = 0;
+  logic [DEBT_W-1:0] debt_q = '0;
   longint cyc = 0;
 
   function automatic logic [BURST_W-1:0] rd_ref(input logic [ADDR_BITS-1:0] a);
@@ -100,7 +109,11 @@ module tb_basic;
       if (exp_q.size() == 0) begin
         errors++; $display("TB ERROR @%0d: response with nothing expected", cyc);
       end else begin
-        e = exp_q.pop_front();
+        int k;
+        k = 0;                     // FCFS: the oldest; FR-FCFS: the oldest of this ID
+        if (ctrl.sched_mode) while (k < exp_q.size() - 1 && exp_q[k].id != rsp_id) k++;
+        e = exp_q[k];
+        exp_q.delete(k);
         if (rsp_id !== e.id || rsp_data !== e.data) begin
           errors++;
           $display("TB ERROR @%0d: read %h id %0d: got id %0d data %h, expected %h",
@@ -109,6 +122,11 @@ module tb_basic;
       end
       n_rsp++;
     end
+    if (rst_n && debt_trace && ref_debt != debt_q)
+      $display("DEBT @%0d %0d -> %0d | pb_bank %0d wanted %0b open %0b rq %0d wq %0d urgent %0b ok_refpb %0b",
+               cyc, debt_q, ref_debt, dut.pb_bank, dut.u_sched.bank_wanted[dut.pb_bank],
+               dut.bank_open[dut.pb_bank], rq_count, wq_count, dut.ref_urgent, dut.ok_refpb[dut.pb_bank]);
+    debt_q = ref_debt;
     if (rst_n) begin
       if (int'(ref_debt) > max_debt) max_debt = int'(ref_debt);
       if (dram_cmd == CMD_REF)   n_ref++;
@@ -120,14 +138,18 @@ module tb_basic;
     void'($value$plusargs("SEED=%d", seed));
     void'($value$plusargs("N=%d", n_ops));
     process::self().srandom(seed);   // the stimulus stream depends on +SEED
+    debt_trace = $test$plusargs("DEBTTRACE");
     tim  = TIMING_DEF;
     ctrl = CTRL_DEF;
     if ($test$plusargs("CLOSED"))     ctrl.page_policy = 2'd1;
+    if ($test$plusargs("ADAPT"))      ctrl.page_policy = 2'd2;
+    if ($test$plusargs("FCFS"))       ctrl.sched_mode = 1'b0;
     if ($test$plusargs("XOR"))        ctrl.addr_map = 1'b1;
     if ($test$plusargs("NOPOSTPONE")) ctrl.ref_postpone_en = 1'b0;
     if ($test$plusargs("REFPB"))      ctrl.refpb_en = 1'b1;
-    $display("TB: profile %0d, %0d ops, seed %0d, page %0d, map %0d, postpone %0d, refpb %0d",
-             PROFILE_ID, n_ops, seed, ctrl.page_policy, ctrl.addr_map, ctrl.ref_postpone_en, ctrl.refpb_en);
+    $display("TB: profile %0d, %0d ops, seed %0d, sched %0d, page %0d, map %0d, postpone %0d, refpb %0d",
+             PROFILE_ID, n_ops, seed, ctrl.sched_mode, ctrl.page_policy, ctrl.addr_map, ctrl.ref_postpone_en,
+             ctrl.refpb_en);
     repeat (5) @(posedge clk);
     rst_n = 1'b1;
     wait (init_done);

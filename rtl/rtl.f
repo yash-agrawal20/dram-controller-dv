@@ -9,5 +9,9 @@ rtl/req_queue.sv
 rtl/wr_data.sv
 rtl/rd_return.sv
 rtl/init_seq.sv
+rtl/age_matrix.sv
 rtl/scheduler.sv
 rtl/mc_core.sv
+rtl/axi_fe.sv
+rtl/apb_regs.sv
+rtl/mc_lite.sv

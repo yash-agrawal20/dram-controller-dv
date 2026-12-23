@@ -7,6 +7,9 @@
 //
 // Auto-precharge (RDA/WRA) closes the bank at issue [D7]: no further CAS may target it, and the
 // tracker holds the next ACT for the internal precharge (T08/T09).
+//
+// `idle_cnt` counts cycles since the last ACT or CAS to this bank (saturating, max 0xFFFF). The adaptive
+// page policy closes an open bank once it reaches ADAPT_IDLE [D17].
 module bank_fsm
   import mc_cfg_pkg::*;
   import mc_pkg::*;
@@ -23,6 +26,7 @@ module bank_fsm
   input  logic                rank_busy,
   output logic                is_open,
   output logic [ROW_BITS-1:0] open_row,
+  output logic [15:0]         idle_cnt,
   output bank_state_e         state
 );
   logic hit, last_refpb;
@@ -33,7 +37,10 @@ module bank_fsm
       is_open    <= 1'b0;
       open_row   <= '0;
       last_refpb <= 1'b0;
+      idle_cnt   <= '0;
     end else begin
+      if (hit && (cmd == CMD_ACT || is_cas(cmd))) idle_cnt <= '0;
+      else if (idle_cnt != 16'hFFFF)              idle_cnt <= idle_cnt + 1'b1;
       if (hit && cmd == CMD_ACT) begin
         is_open    <= 1'b1;
         open_row   <= cmd_row;

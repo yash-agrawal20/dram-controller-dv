@@ -212,7 +212,20 @@ def gen_sv(docs):
     L.append("  } timing_t;")
     L.append("  localparam timing_t TIMING_DEF = '{")
     L.append(",\n".join(f"    {k.lower()}: {(TW_WIDE if k in WIDE else TW_NARROW)}'({k.upper()}_DEF)" for k in TIMING))
-    L += ["  };", "endpackage", "/* verilator lint_on UNUSEDPARAM */", ""]
+    L += ["  };", ""]
+    # Register access by index (APB timing registers at TIMING_REG_BASE + 4 x index, docs/regmap.md).
+    L += [f"  localparam integer N_TIMING         = {len(TIMING)};",
+          "  localparam integer TIMING_REG_BASE  = 'h040;",
+          "  function automatic logic [31:0] timing_get(input timing_t t, input int unsigned idx);",
+          "    case (idx)"]
+    L += [f"      {i}: return 32'(t.{k.lower()});" for i, k in enumerate(TIMING)]
+    L += ["      default: return '0;", "    endcase", "  endfunction",
+          "  /* verilator lint_off UNUSEDSIGNAL */  // a register write uses only the field's width",
+          "  function automatic timing_t timing_set(input timing_t t, input int unsigned idx, input logic [31:0] v);",
+          "    timing_t r;", "    r = t;", "    case (idx)"]
+    L += [f"      {i}: r.{k.lower()} = v[{(TW_WIDE if k in WIDE else TW_NARROW) - 1}:0];" for i, k in enumerate(TIMING)]
+    L += ["      default: ;", "    endcase", "    return r;", "  endfunction", "  /* verilator lint_on UNUSEDSIGNAL */",
+          "endpackage", "/* verilator lint_on UNUSEDPARAM */", ""]
     return "\n".join(L)
 
 

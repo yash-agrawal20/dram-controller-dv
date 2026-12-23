@@ -92,7 +92,7 @@ Order chosen so each block is testable alone:
 - Result: 74 / 83 / 74 checks pass (DDR4 / LPDDR4 / HBM2); three planted model bugs each caught; the Stage 2
   sweep behind the model gives 39/39 with 0 violations. Details and the forced rule pairs in `docs/dram_model.md`.
 
-### Stage 4: Full features (~10 h)
+### Stage 4: Full features (~10 h) - done 2026-12-23
 - FR-FCFS with starvation cap N (register), closed-page (RDA/WRA) and optional adaptive close-after-K.
 - `wbuf.sv`: write buffer with high/low watermarks, drain mode, RAW forwarding (P6).
 - `axi_fe.sv` (4-bit IDs, posted B, P5 eligibility rule) and `rd_return.sv` (ID-tagged R path).
@@ -100,6 +100,10 @@ Order chosen so each block is testable alone:
 - Tag every decision D1..Dn in RTL comments and `docs/rtl_design.md`.
 - **Done when:** lint clean (both tools); the directed bench runs mixed reads/writes in all policy modes with the
   DRAM model reporting zero violations.
+- Result: lint clean (top `mc_lite`); `scripts/sweep_lite.sh` 102/102 (10 policy configurations x 3 seeds x 3
+  profiles, LPDDR4 per-bank refresh, starvation test cap on/off), 0 model violations; Stage 2 bench 57/57 behind
+  the model. BUG-001 (arrival-order wrap) found by the starvation test and fixed with an age matrix (D4).
+  Decisions D13-D24 in `docs/rtl_design.md`; register map final in `docs/regmap.md`.
 
 ### Stage 5: SVA timing checker (~5 h)
 - `tb/sva/dram_timing_checker.sv`, bindable on the command bus: one assertion per rule (target 25-35),

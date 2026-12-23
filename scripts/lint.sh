@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # lint.sh: RTL lint gate (docs/rtl_design.md "Coding rules"), for every profile:
 #   Verilator --lint-only -Wall  and  Yosys with the slang front end (read_slang + proc + check).
-# Usage: scripts/lint.sh [top]   (default top: mc_core; run from the junction)
+# Usage: scripts/lint.sh [top]   (default top: mc_lite; run from the junction)
 set -uo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/env.sh" || exit 1
-TOP="${1:-mc_core}"
+TOP="${1:-mc_lite}"
 OUT="$WORK_ROOT/lint"; mkdir -p "$OUT"
 cd "$MC_ROOT"
 mapfile -t FILES < <(grep -vE '^\s*(#|$)' rtl/rtl.f)
