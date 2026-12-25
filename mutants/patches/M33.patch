@@ -1,0 +1,10 @@
+# M33 [init] one mode-register write fewer in the power-up sequence
+--- a/rtl/init_seq.sv
++++ b/rtl/init_seq.sv
+@@ -30,5 +30,5 @@
+                   n     <= n + 1'b1;
+                   timer <= 16'(INIT_T_MRD - 1);
+-                  if (n == 8'(INIT_N_MRS - 1)) begin
++                  if (n == 8'(INIT_N_MRS - 2)) begin
+                     st    <= S_ZQ;
+                     timer <= 16'(INIT_T_ZQINIT);

@@ -1,0 +1,10 @@
+# M06 [scheduler] starvation cap disabled (CTRL.STARVE_EN ignored)
+--- a/rtl/scheduler.sv
++++ b/rtl/scheduler.sv
+@@ -228,5 +228,5 @@
+ 
+   logic starving;
+-  assign starving = ctrl.sched_mode && ctrl.starve_en && have_req && (e_wait[oldest] >= pol.starve_cap);
++  assign starving = ctrl.sched_mode && 1'b0 && have_req && (e_wait[oldest] >= pol.starve_cap);
+   assign hol_mode = !ctrl.sched_mode || starving;
+ 

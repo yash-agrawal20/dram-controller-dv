@@ -1,0 +1,10 @@
+# M25 [scheduler] FR-FCFS without row-hit priority (plain oldest-ready)
+--- a/rtl/scheduler.sv
++++ b/rtl/scheduler.sv
+@@ -288,5 +288,5 @@
+     for (int i = 0; i < NE; i++) begin
+       cand[i] = allowed[i] && e_ready[i] && !(e_cmd[i] == CMD_PRE && hit_pending[e[i].bidx]);
+-      prio[i] = e_virt[i] || is_cas(e_cmd[i]);
++      prio[i] = 1'b0;
+     end
+   end

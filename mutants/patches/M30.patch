@@ -1,0 +1,10 @@
+# M30 [data path] write byte mask ignored (every byte written)
+--- a/rtl/wr_data.sv
++++ b/rtl/wr_data.sv
+@@ -70,5 +70,5 @@
+     if (acc) begin
+       f_data[wp] <= push_data;
+-      f_mask[wp] <= push_mask;
++      f_mask[wp] <= {BURST_BYTES{1'b1}};
+       f_due[wp]  <= now + 16'(tim.cwl);
+     end

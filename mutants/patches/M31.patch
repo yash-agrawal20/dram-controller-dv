@@ -1,0 +1,10 @@
+# M31 [counters] row-hit counter also counts row misses
+--- a/rtl/mc_core.sv
++++ b/rtl/mc_core.sv
+@@ -199,5 +199,5 @@
+     cas_miss = rq_deq ? rq_miss[deq_idx] : wq_miss[deq_idx];
+     cas_conf = rq_deq ? rq_conf[deq_idx] : wq_conf[deq_idx];
+-    ev.hit       = cas_v && !cas_miss && !cas_conf;
++    ev.hit       = cas_v && !cas_conf;
+     ev.miss      = cas_v && cas_miss && !cas_conf;
+     ev.conflict  = cas_v && cas_conf;

@@ -1,0 +1,10 @@
+# M20 [refresh] per-bank refresh never advances to the next bank (bank 0 refreshed every time)
+--- a/rtl/refresh.sv
++++ b/rtl/refresh.sv
+@@ -61,5 +61,5 @@
+ 
+       if (pb_mode && cmd == CMD_REFPB && cmd_bidx == pb_bank)
+-        pb_bank <= (pb_bank == RIDX_W'(N_BANKS - 1)) ? '0 : pb_bank + 1'b1;
++        /* deleted */
+     end
+   end

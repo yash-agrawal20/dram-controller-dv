@@ -1,0 +1,10 @@
+# M26 [write buffer] drain mode entered one write above the high watermark
+--- a/rtl/mc_core.sv
++++ b/rtl/mc_core.sv
+@@ -125,5 +125,5 @@
+   always_ff @(posedge clk or negedge rst_n)
+     if (!rst_n)                    drain_mode <= 1'b0;
+-    else if (wq_count >= pol.wm_hi) drain_mode <= 1'b1;
++    else if (wq_count > pol.wm_hi) drain_mode <= 1'b1;
+     else if (wq_count <= pol.wm_lo) drain_mode <= 1'b0;
+ 

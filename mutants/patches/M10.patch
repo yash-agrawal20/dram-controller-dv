@@ -1,0 +1,10 @@
+# M10 [write buffer] RAW forwarding takes the oldest matching write instead of the youngest (stale data)
+--- a/rtl/scheduler.sv
++++ b/rtl/scheduler.sv
+@@ -126,5 +126,5 @@
+           if (wq_valid[w] && same_addr(wq_entry[w], rq_entry[r])) begin
+             if (older[QDEPTH + w][r]) begin
+-              if (!raw_found[r] || older[QDEPTH + 32'(raw_src[r])][QDEPTH + w]) raw_src[r] = QIDX_W'(w);
++              if (!raw_found[r] || older[QDEPTH + w][QDEPTH + 32'(raw_src[r])]) raw_src[r] = QIDX_W'(w);
+               raw_found[r] = 1'b1;
+             end else

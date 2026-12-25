@@ -1,0 +1,10 @@
+# M09 [AXI] read data tagged with the wrong AXI ID
+--- a/rtl/rd_return.sv
++++ b/rtl/rd_return.sv
+@@ -101,5 +101,5 @@
+   always_ff @(posedge clk) begin               // payload needs no reset: counts qualify it
+     if (pushed) begin
+-      q_id[qw]   <= push_id;
++      q_id[qw]   <= push_id ^ ID_W'(1);
+       q_err[qw]  <= push_virt && push_err;
+       q_len[qw]  <= push_virt ? push_len : 8'(RD_LEN);

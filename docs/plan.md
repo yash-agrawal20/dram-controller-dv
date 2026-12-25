@@ -133,6 +133,12 @@ Order chosen so each block is testable alone:
 - `mutants/mutants.py` (port of the bridge runner): ~25 mutants, the spec 7 list first.
 - Kill matrix: by simulation, by assertions alone, equivalent (each explained). Regenerate `docs/mutation_report.md`.
 - **Done when:** every non-equivalent mutant killed, or the test that should kill it is added.
+- **Result (2026-12-25):** 33 mutants (the 11 from spec 7 first, then 22 more), 644 runs (DDR4 suite 20 runs,
+  LPDDR4 6). First run: 29/33 killed; the 4 survivors (M20, M21, M25, M27) were checking gaps, closed by four
+  new controller rules C06-C09 (two of them white-box). Rerun: **33/33 killed, 0 equivalent**; 22 with the SVA
+  checkers among the killers, 11 by simulation checkers only. All earlier gates rerun with the new rules:
+  sweep_lite 192/192, Stage 2 bench 57 + 57, UVM regression GREEN 161/161, coverage 282/282 per profile.
+  See `docs/mutation_report.md`.
 
 ### Stage 8: Formal (~6 h)
 - `formal/mc_core.sby`: scheduler + bank FSMs + timing tracker + refresh, reduced config (2 BG x 2 banks, small

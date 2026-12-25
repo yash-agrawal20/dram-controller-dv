@@ -1,0 +1,10 @@
+# M28 [AXI] RLAST one beat early
+--- a/rtl/axi_fe.sv
++++ b/rtl/axi_fe.sv
+@@ -117,5 +117,5 @@
+   assign s_rvalid  = r_busy;
+   assign s_rid     = r_id;
+-  assign s_rlast   = (r_beat == r_len);
++  assign s_rlast   = (r_beat == r_len - 8'd1);
+   assign s_rresp   = r_err ? RESP_SLVERR : RESP_OKAY;
+   assign s_rdata   = r_err ? '0 : r_data[32'(r_beat[$clog2(AXI_BEATS)-1:0]) * AXI_DW +: AXI_DW];

@@ -1,0 +1,10 @@
+# M21 [refresh] urgent refresh does not hold requests back
+--- a/rtl/scheduler.sv
++++ b/rtl/scheduler.sv
+@@ -258,5 +258,5 @@
+   always_comb
+     for (int i = 0; i < NE; i++)
+-      ref_blk[i] = ref_go && (ref_urgent || ref_commit) && !e_virt[i] && (!pb_mode || e[i].bidx == pb_bank);
++      ref_blk[i] = ref_go && ref_commit && !e_virt[i] && (!pb_mode || e[i].bidx == pb_bank);
+ 
+   // Once refresh has issued its PREA (all-bank) or PRE (per-bank), it is committed: it goes on to its REF

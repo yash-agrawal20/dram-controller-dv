@@ -65,6 +65,10 @@ class mc_base_test extends uvm_test;
     void'($value$plusargs("N=%d", n_ops));
     set_knobs();
     uvm_top.set_timeout(2s, 1);                      // 200 M cycles: a hang ends the run with a fatal
+    begin                                              // +MAX_ERRORS=n: end the run after n errors (mutation
+      int unsigned max_err;                            // runs; +UVM_MAX_QUIT_COUNT needs the DPI command line)
+      if ($value$plusargs("MAX_ERRORS=%d", max_err)) uvm_report_server::get_server().set_max_quit_count(max_err);
+    end
     uvm_config_db#(mc_axi_cfg)::set(this, "env.axi", "cfg", acfg);
     uvm_config_db#(mc_apb_cfg)::set(this, "env.apb", "cfg", pcfg);
     env = mc_env::type_id::create("env", this);

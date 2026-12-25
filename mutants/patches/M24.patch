@@ -1,0 +1,10 @@
+# M24 [ordering] same-ID read order not enforced
+--- a/rtl/scheduler.sv
++++ b/rtl/scheduler.sv
+@@ -121,5 +121,5 @@
+       for (int o = 0; o < QDEPTH; o++)
+         if (o != r && rq_valid[o] && rq_entry[o].id == rq_entry[r].id && older[o][r])
+-          id_blk[r] = 1'b1;
++          id_blk[r] = 1'b0;
+       if (!rq_entry[r].err)
+         for (int w = 0; w < QDEPTH; w++)

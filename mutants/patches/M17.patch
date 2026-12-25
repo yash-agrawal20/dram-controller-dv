@@ -1,0 +1,10 @@
+# M17 [timing] PREA followed by tRPpb instead of tRPab
+--- a/rtl/timing_tracker.sv
++++ b/rtl/timing_tracker.sv
+@@ -137,5 +137,5 @@
+       if (hit && is_wra)   n_c_act[b] = maxw(n_c_act[b], lw(g_wra_act));          // T09
+       if (hit && is_refpb) n_c_act[b] = maxw(n_c_act[b], lw(tim.trfcpb));         // T30
+-      if (is_prea)         n_c_act[b] = maxw(n_c_act[b], lw(WW'(tim.trpab)));     // T23
++      if (is_prea)         n_c_act[b] = maxw(n_c_act[b], lw(WW'(tim.trp)));     // T23
+     end
+     // per bank group

@@ -1,0 +1,10 @@
+# M07 [bank state] auto-precharge issued but the bank left marked open
+--- a/rtl/bank_fsm.sv
++++ b/rtl/bank_fsm.sv
+@@ -47,5 +47,5 @@
+         last_refpb <= 1'b0;
+       end
+-      if ((hit && cmd inside {CMD_PRE, CMD_RDA, CMD_WRA}) || cmd == CMD_PREA)
++      if ((hit && cmd == CMD_PRE) || cmd == CMD_PREA)
+         is_open <= 1'b0;                                       // [D7]
+       if (hit && cmd == CMD_REFPB) last_refpb <= 1'b1;         // cleared by the next ACT

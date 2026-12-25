@@ -1,0 +1,10 @@
+# M14 [timing] tRRD_L treated as tRRD_S
+--- a/rtl/timing_tracker.sv
++++ b/rtl/timing_tracker.sv
+@@ -144,5 +144,5 @@
+       hit = (BG_W'(g) == cbg);
+       n_g_act[g] = decn(g_act[g]); n_g_rd[g] = decn(g_rd[g]); n_g_wr[g] = decn(g_wr[g]);
+-      if (hit && is_act)  n_g_act[g] = maxn(n_g_act[g], ln(CNT_W'(tim.trrd_l)));   // T10
++      if (hit && is_act)  n_g_act[g] = maxn(n_g_act[g], ln(CNT_W'(tim.trrd_s)));   // T10
+       if (hit && is_rd_c) n_g_rd[g]  = maxn(n_g_rd[g],  ln(CNT_W'(tim.tccd_l)));   // T11
+       if (hit && is_wr_c) begin

@@ -1,0 +1,10 @@
+# M01 [timing] tRCD off by one: RD allowed one cycle early (spec: > instead of >=)
+--- a/rtl/timing_tracker.sv
++++ b/rtl/timing_tracker.sv
+@@ -127,5 +127,5 @@
+       if (hit && is_act) begin
+         n_c_act[b] = maxw(n_c_act[b], lw(WW'(tim.trc)));            // T01
+-        n_c_rd[b]  = maxn(n_c_rd[b],  ln(CNT_W'(tim.trcd_rd)));     // T02
++        n_c_rd[b]  = maxn(n_c_rd[b],  ln(CNT_W'(tim.trcd_rd) - CNT_W'(1)));     // T02
+         n_c_wr[b]  = maxn(n_c_wr[b],  ln(CNT_W'(tim.trcd_wr)));     // T03
+         n_c_pre[b] = maxn(n_c_pre[b], ln(CNT_W'(tim.tras)));        // T04

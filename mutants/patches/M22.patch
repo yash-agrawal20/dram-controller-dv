@@ -1,0 +1,10 @@
+# M22 [refresh] BUG-002 reinserted: an opportunistic refresh is dropped after its PREA
+--- a/rtl/scheduler.sv
++++ b/rtl/scheduler.sv
+@@ -237,5 +237,5 @@
+   always_comb begin
+     any_open = |bank_open;
+-    ref_go   = init_done && (ref_urgent || ref_commit
++    ref_go   = init_done && (ref_urgent
+                              || (ref_due && (pb_mode ? !bank_wanted[pb_bank] : !have_req)));
+     ref_cmd  = CMD_NOP;

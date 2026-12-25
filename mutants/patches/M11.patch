@@ -1,0 +1,10 @@
+# M11 [registers] PSLVERR not raised for a timing-register / CTRL write while busy
+--- a/rtl/apb_regs.sv
++++ b/rtl/apb_regs.sv
+@@ -77,5 +77,5 @@
+ 
+   assign pready  = 1'b1;
+-  assign pslverr = acc && (!mapped || (pwrite && (rd_only || (idle_only && !idle) || bad_value)));
++  assign pslverr = acc && (!mapped || (pwrite && (rd_only || 1'b0 || bad_value)));
+ 
+   logic do_wr;

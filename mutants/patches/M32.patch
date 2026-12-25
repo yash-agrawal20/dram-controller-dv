@@ -1,0 +1,10 @@
+# M32 [registers] STARVE_CAP bit 15 not written
+--- a/rtl/apb_regs.sv
++++ b/rtl/apb_regs.sv
+@@ -95,5 +95,5 @@
+                           starve_en: pwdata[4], addr_map: pwdata[3], page_policy: pwdata[2:1],
+                           sched_mode: pwdata[0]};
+-        A_STARVE: pol.starve_cap <= pwdata[15:0];
++        A_STARVE: pol.starve_cap <= {1'b0, pwdata[14:0]};
+         A_ADAPT:  pol.adapt_k    <= pwdata[15:0];
+         A_WM: begin

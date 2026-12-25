@@ -5,7 +5,7 @@ Two checkers turn every rule of [timing_rules.md](timing_rules.md) into an asser
 | File | Rules | Sees |
 |---|---|---|
 | `tb/sva/dram_timing_checker.sv` | T01-T33, D01-D03, S01-S06, C03, C04 (44) | the DRAM command and data bus only |
-| `tb/sva/mc_ctrl_checker.sv` | C01, C02, C05 (3) | the scheduler's choice and the request queues |
+| `tb/sva/mc_ctrl_checker.sv` | C01, C02, C05; C06-C09 added in Stage 7 (7) | the scheduler's choice and the request queues; C08 and C09 also the scheduler's candidate set and age matrix |
 
 `tb/sva/mc_bind.sv` binds both into every `mc_core`, so the Stage 2 bench (`mc_core` alone), the Stage 4 bench
 (`mc_lite`) and the Stage 6 UVM bench all run them; `tb/sva/sva.f` lists the three files. The command-bus
@@ -78,6 +78,21 @@ sets bits [CL, CL + burst), a WR bits [CWL, CWL + burst); both shift down each e
 - **C05**: a read leaves the read queue (to the DRAM, from the write buffer or as SLVERR) only if no older read
   of the same AXI ID is still queued. `rd_return` is in order, so this is per-ID response order (P5).
 
+Added in Stage 7, each for a mutant the Stage 5 rules missed ([mutation_report.md](mutation_report.md)):
+
+- **C06** (M21): while the refresh is urgent by the shadow count (debt at 8, or any debt with postponing off),
+  the scheduler issues no ACT, RD or WR for a request: to any bank in all-bank mode, to the bank being
+  refreshed in per-bank mode (a shadow of the round-robin pointer). PRE is allowed: the refresh's own, or an
+  adaptive close.
+- **C07** (M20): per-bank mode, every bank refreshed (REFpb to it, or REF) within (N_BANKS + 10) tREFIpb.
+  Counting starts at the first interval end in per-bank mode, because after a switch the all-bank interval in
+  progress runs out first (D8). The first version counted from the switch and failed every per-bank run on
+  the unmutated design (a bank waited about 8300 cycles, of which up to 6247 were that all-bank interval).
+- **C08** (M25), white-box: FR-FCFS outside head-of-line mode, no ACT or PRE for a request while a row-hit
+  CAS is in the scheduler's candidate set.
+- **C09** (M27), white-box: the age matrix agrees with the wait counters for every pair of queued entries;
+  equal waits mean a read and a write queued together, and the read is older (D4).
+
 ## Negative control
 
 **Command-bus rules: the Stage 3 illegal sequences.** `tb_model_selftest` drives the bus directly with, for every
@@ -106,13 +121,18 @@ command-bus checker clean:
 | C02 | the scheduler's `starving` forced low: the cap never engages | the starvation test, cap on |
 | C05 | the scheduler's `id_blk` forced low: no same-ID ordering | random |
 
+C06-C09 have no `+INJECT` fault of their own: the Stage 7 mutants they were written for (M21, M20, M25, M27)
+are their negative control, and each is killed by its rule in the mutation run.
+
 ## Results
 
 - Model self-test with the checker: every case agrees, DDR4 75/75, LPDDR4 84/84, HBM2 75/75.
 - Controller fault injection (`scripts/run_sva_neg.sh`): 9/9; each fault caught by its own rule only.
 - Bound into every bench run: `scripts/sweep_lite.sh` 132/132 (13 policy modes, the refresh-stress modes with
   9 seeds, LPDDR4 per-bank refresh, the starvation test cap on and off), `scripts/sweep_basic.sh` 57/57 with
-  the stub and 57/57 with the model. 0 assertion failures in 306 runs.
+  the stub and 57/57 with the model. 0 assertion failures in 306 runs. Rerun in Stage 7 with C06-C09 added
+  (sweep_lite now 192 runs, Stage 2 bench 57 + 57): still 0 failures, and every C06-C09 cover reached on
+  every profile where the rule applies.
 - Covers ([sva_report.md](sva_report.md)): every applicable cover is reached on every profile except 14, each
   explained there from the timing values or the controller's design: D03 (by the numbers no read/write
   turnaround is gapless), T23 (PREA is always followed by a REF, so tRFC binds), T25 and T27 (refresh closes

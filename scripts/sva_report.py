@@ -17,7 +17,7 @@ import sys
 
 PROFILES = ["DDR4", "LPDDR4", "HBM2"]
 RULES = ([f"T{i:02d}" for i in range(1, 34)] + ["D01", "D02", "D03"] + [f"S0{i}" for i in range(1, 7)]
-         + ["C01", "C02", "C03", "C04", "C05"])
+         + ["C01", "C02", "C03", "C04", "C05", "C06", "C07", "C08", "C09"])
 
 # Rules that do not apply to a profile (no trigger is possible).
 NA = {
@@ -28,6 +28,8 @@ NA = {
 }
 NA["DDR4"]["S04"] = "no per-bank refresh: any REFpb would be the violation"
 NA["HBM2"]["S04"] = "no per-bank refresh: any REFpb would be the violation"
+NA["DDR4"]["C07"] = "no per-bank refresh: every REF refreshes every bank, and C01 bounds the REFs"
+NA["HBM2"]["C07"] = "no per-bank refresh: every REF refreshes every bank, and C01 bounds the REFs"
 
 # Why a cover is not reached by the controller in a profile. Filled from the measured minimum slack;
 # every entry names the rule or design decision that keeps the gap above the minimum. Key (profile, rule);
@@ -64,12 +66,13 @@ NOTES = {
 STAT = re.compile(r"^SVA_STAT (\w+) trig (\d+) fail (\d+) cover (\d+) minslack (\S+)")
 MAXW = re.compile(r"^SVA_STAT C02 max_wait (\d+) cap (\d+)")
 MAXD = re.compile(r"^SVA_STAT C01 max_debt (\d+)")
+MAXG = re.compile(r"^SVA_STAT C07 max_gap (\d+) trefipb (\d+)")
 
 
 def collect(work):
     agg = {p: {r: {"trig": 0, "fail": 0, "cover": 0, "min": None} for r in RULES} for p in PROFILES}
     runs = {p: {"lite": 0, "basic": 0, "basic_model": 0} for p in PROFILES}
-    extra = {p: {"over_cap": None, "max_debt": 0} for p in PROFILES}
+    extra = {p: {"over_cap": None, "max_debt": 0, "max_gap": 0.0} for p in PROFILES}
     bad = []
     for p in PROFILES:
         for kind, pat in (("lite", f"lite_{p}"), ("basic", f"basic_{p}"), ("basic_model", f"basic_{p}_model")):
@@ -102,6 +105,9 @@ def collect(work):
                     m = MAXD.match(line)
                     if m:
                         extra[p]["max_debt"] = max(extra[p]["max_debt"], int(m.group(1)))
+                    m = MAXG.match(line)
+                    if m and int(m.group(2)) > 0:
+                        extra[p]["max_gap"] = max(extra[p]["max_gap"], int(m.group(1)) / int(m.group(2)))
     return agg, runs, extra, bad
 
 
@@ -150,7 +156,9 @@ def main():
                "S05 (init completes), S06 (the highest bank index), C04 (an MRS, the highest encoding), "
                "D01/D02 (two bursts back to back on the data bus), D03 (read/write turnaround with no idle "
                "cycle), C01 (debt reaches 8), C02 (a request served by the cap), C05 (a read released ahead of a "
-               "younger read of the same ID).\n")
+               "younger read of the same ID), C06 (a request held back by an urgent refresh), C07 (a bank waited more "
+               "than N_BANKS + 4 per-bank intervals), C08 (a CAS picked over a ready ACT or PRE), C09 (a read and a "
+               "write queued in the same cycle).\n")
     out.append(f"Assertion failures in counted runs: **{len(fails)}**" + (f" ({', '.join(fails)})" if fails else "") + ".\n")
     out.append("| Rule | " + " | ".join(PROFILES) + " |")
     out.append("|---|" + "---|" * len(PROFILES))
@@ -158,12 +166,15 @@ def main():
         out.append(f"| {r} | " + " | ".join(cell(agg[p][r], p, r) for p in PROFILES) + " |")
     out.append("")
     out.append("Controller measurements (cap on runs): longest wait of the oldest request beyond STARVE_CAP, and the "
-               "largest refresh debt.\n")
-    out.append("| Profile | max wait - cap | max refresh debt |")
-    out.append("|---|---|---|")
+               "largest refresh debt; per-bank mode: the longest time a bank went unrefreshed, in tREFIpb "
+               "(C07 allows N_BANKS + 10 = 18).\n")
+    out.append("| Profile | max wait - cap | max refresh debt | max per-bank refresh gap |")
+    out.append("|---|---|---|---|")
     for p in PROFILES:
         oc = extra[p]["over_cap"]
-        out.append(f"| {p} | {oc if oc is not None else '-'} | {extra[p]['max_debt']} |")
+        mg = extra[p]["max_gap"]
+        out.append(f"| {p} | {oc if oc is not None else '-'} | {extra[p]['max_debt']} | "
+                   + (f"{mg:.1f}" if mg else "-") + " |")
     out.append("")
     out.append("## Covers the controller does not reach\n")
     any_note = False

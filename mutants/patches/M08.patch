@@ -1,0 +1,10 @@
+# M08 [address map] address mapper swaps the bank and bank-group bits (RoBaCo)
+--- a/rtl/addr_map.sv
++++ b/rtl/addr_map.sv
+@@ -31,5 +31,5 @@
+     if (!mode) begin
+       col  = a[COL_BITS-1:0];
+-      braw = RIDX_W'(a >> COL_BITS);                     // {bg, bank}: bank-group bits above bank bits
++      braw = RIDX_W'(a >> COL_BITS); braw = RIDX_W'(((braw & RIDX_W'(N_BG - 1)) << BANK_BITS) | (braw >> BG_BITS));                     // {bg, bank}: bank-group bits above bank bits
+       row  = ROW_BITS'(a >> (COL_BITS + BANK_IDX_BITS));
+       bidx = braw & RIDX_W'(N_BANKS - 1);

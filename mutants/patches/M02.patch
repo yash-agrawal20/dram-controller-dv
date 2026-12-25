@@ -1,0 +1,10 @@
+# M02 [timing] tFAW as a fixed window: a counter started by the first ACT, all four slots freed together
+--- a/rtl/timing_tracker.sv
++++ b/rtl/timing_tracker.sv
+@@ -165,5 +165,5 @@
+     // tFAW window (T15)
+     for (int i = 0; i < 4; i++)
+-      n_faw[i] = (is_act && faw_free && faw_sel == 2'(i)) ? ln(CNT_W'(tim.tfaw)) : decn(faw[i]);
++      n_faw[i] = (is_act && faw_free && faw_sel == 2'(i)) ? (((faw[0] | faw[1] | faw[2] | faw[3]) != 0) ? maxn(maxn(faw[0], faw[1]), maxn(faw[2], faw[3])) : ln(CNT_W'(tim.tfaw))) : decn(faw[i]);
+   end
+ 

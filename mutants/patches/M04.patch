@@ -1,0 +1,12 @@
+# M04 [timing] tWTR missing: WR -> RD waits only for the write burst (both bank-group cases)
+--- a/rtl/timing_tracker.sv
++++ b/rtl/timing_tracker.sv
+@@ -49,6 +49,6 @@
+   assign g_rda_act = CNT_W'(tim.trtp) + CNT_W'(tim.trp);
+   assign g_wra_act = WW'(g_wr_pre) + WW'(tim.trp);
+-  assign g_wr_rd_l = CNT_W'(tim.cwl) + CNT_W'(BURST_CLK) + CNT_W'(tim.twtr_l);
+-  assign g_wr_rd_s = CNT_W'(tim.cwl) + CNT_W'(BURST_CLK) + CNT_W'(tim.twtr_s);
++  assign g_wr_rd_l = CNT_W'(tim.cwl) + CNT_W'(BURST_CLK) + CNT_W'(0);
++  assign g_wr_rd_s = CNT_W'(tim.cwl) + CNT_W'(BURST_CLK) + CNT_W'(0);
+ 
+   // gap X -> load value X - 1 (X = 0 is treated as X = 1: no wait)

@@ -1,0 +1,10 @@
+# M27 [age] a read and a write arriving together: the read is not marked older
+--- a/rtl/age_matrix.sv
++++ b/rtl/age_matrix.sv
+@@ -37,5 +37,5 @@
+     if (enq_b)
+       for (int k = 0; k < N; k++) begin
+-        nxt[k][idx_b] = valid[k] || (enq_a && k == int'(idx_a));
++        nxt[k][idx_b] = valid[k];
+         nxt[idx_b][k] = 1'b0;
+       end

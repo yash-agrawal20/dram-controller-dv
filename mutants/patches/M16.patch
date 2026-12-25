@@ -1,0 +1,10 @@
+# M16 [timing] WRA -> ACT without the internal precharge tRP
+--- a/rtl/timing_tracker.sv
++++ b/rtl/timing_tracker.sv
+@@ -48,5 +48,5 @@
+   assign g_wr_pre  = CNT_W'(tim.cwl) + CNT_W'(BURST_CLK) + CNT_W'(tim.twr);
+   assign g_rda_act = CNT_W'(tim.trtp) + CNT_W'(tim.trp);
+-  assign g_wra_act = WW'(g_wr_pre) + WW'(tim.trp);
++  assign g_wra_act = WW'(g_wr_pre);
+   assign g_wr_rd_l = CNT_W'(tim.cwl) + CNT_W'(BURST_CLK) + CNT_W'(tim.twtr_l);
+   assign g_wr_rd_s = CNT_W'(tim.cwl) + CNT_W'(BURST_CLK) + CNT_W'(tim.twtr_s);

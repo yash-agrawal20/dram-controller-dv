@@ -1,0 +1,10 @@
+# M23 [hazard] RAW hazard ignored: a read goes to DRAM ahead of an older write to its address
+--- a/rtl/scheduler.sv
++++ b/rtl/scheduler.sv
+@@ -159,5 +159,5 @@
+       e_fwd[i]             = raw_found[i] && wq_full[raw_src[i]];
+       e_virt[i]            = rq_entry[i].err || e_fwd[i];
+-      e_elig[i]            = rq_valid[i] && !id_blk[i] && !(raw_found[i] && !e_fwd[i]);
++      e_elig[i]            = rq_valid[i] && !id_blk[i] && 1'b1;
+       e_needed[i]          = r_needed[i];
+       e_valid[QDEPTH + i]  = wq_valid[i];

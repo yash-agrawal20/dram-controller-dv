@@ -1,0 +1,10 @@
+# M29 [AXI] write SLVERR answered OKAY
+--- a/rtl/axi_fe.sv
++++ b/rtl/axi_fe.sv
+@@ -254,5 +254,5 @@
+   assign s_bvalid = (b_cnt != 0);
+   assign s_bid    = b_id[b_r];
+-  assign s_bresp  = b_err[b_r] ? RESP_SLVERR : RESP_OKAY;
++  assign s_bresp  = RESP_OKAY;
+   assign b_pop    = s_bvalid && s_bready;
+ 

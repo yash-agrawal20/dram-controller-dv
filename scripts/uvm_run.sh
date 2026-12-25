@@ -5,12 +5,13 @@
 # PASS only if: exit status 0; the UVM report summary was printed; UVM_ERROR = 0 and UVM_FATAL = 0; no
 # Verilator runtime error (%Error); the test printed "MC_TB_RESULT: PASS". The log, the coverage database
 # (.dat) and the performance CSV go to $WORK_ROOT/uvm_<P>/logs.
+#   BUILD_TAG=name    run $WORK_ROOT/uvm_<name> (see uvm_build.sh); RUN_TIMEOUT=s wall-clock limit (default 3600)
 set -uo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/env.sh" || exit 1
 [[ $# -ge 2 ]] || { echo "usage: uvm_run.sh <profile> <test> [seed] [plusargs...]" >&2; exit 2; }
 P="$1"; TEST="$2"; shift 2
 SEED=1; if [[ $# -gt 0 && "$1" =~ ^[0-9]+$ ]]; then SEED="$1"; shift; fi
-W="$WORK_ROOT/uvm_$P"; BIN="$W/obj/Vtb_top.exe"
+W="$WORK_ROOT/uvm_${BUILD_TAG:-$P}"; BIN="$W/obj/Vtb_top.exe"
 [[ -x "$BIN" ]] || { echo "uvm_run.sh: $BIN missing; run scripts/uvm_build.sh $P" >&2; exit 2; }
 LOGDIR="$W/logs"; mkdir -p "$LOGDIR"
 SUF=""; for a in "$@"; do SUF+="_$(printf '%s' "${a#+}" | tr -c 'A-Za-z0-9' '-')"; done
@@ -18,7 +19,7 @@ NAME="${TEST}${SUF}_s${SEED}"
 LOG="$LOGDIR/$NAME.log"
 rm -f "$LOGDIR/$NAME.dat"
 path_run
-( cd "$LOGDIR" && timeout 3600 "$BIN" +UVM_TESTNAME="$TEST" +verilator+seed+"$SEED" +UVM_NO_RELNOTES \
+( cd "$LOGDIR" && timeout "${RUN_TIMEOUT:-3600}" "$BIN" +UVM_TESTNAME="$TEST" +verilator+seed+"$SEED" +UVM_NO_RELNOTES \
     +verilator+error+limit+1000000 +verilator+coverage+file+"$NAME.dat" +PERF_CSV="$NAME.csv" "$@" ) > "$LOG" 2>&1
 RC=$?
 tr -d '\r' < "$LOG" > "$LOG.tmp" && mv "$LOG.tmp" "$LOG"

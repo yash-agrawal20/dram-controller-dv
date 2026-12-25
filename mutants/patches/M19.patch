@@ -1,0 +1,10 @@
+# M19 [refresh] debt not incremented when an interval passes (refresh owed is forgotten)
+--- a/rtl/refresh.sv
++++ b/rtl/refresh.sv
+@@ -55,5 +55,5 @@
+       case ({tick, done})
+         2'b10: if (debt == DEBT_W'(REF_POSTPONE_MAX)) overflow <= 1'b1;
+-               else                                    debt <= debt + 1'b1;
++               else                                    /* deleted */
+         2'b01: if (debt != 0) debt <= debt - 1'b1;
+         default: ;                                     // both or neither: unchanged

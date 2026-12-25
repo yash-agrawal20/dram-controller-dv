@@ -8,4 +8,5 @@ bind mc_core dram_timing_checker u_tchk (
 bind mc_core mc_ctrl_checker u_cchk (
   .clk, .rst_n, .ctrl, .pol, .rq_valid, .rq_entry, .rq_wait, .wq_valid, .wq_entry, .wq_wait,
   .s_cmd, .s_bidx, .rq_deq, .wq_deq, .deq_idx, .ref_active, .bank_wanted(u_sched.bank_wanted),
-  .init_done, .tim);
+  .init_done, .tim, .hol_mode, .cand(u_sched.cand), .e_cmd(u_sched.e_cmd), .e_virt(u_sched.e_virt),
+  .older);

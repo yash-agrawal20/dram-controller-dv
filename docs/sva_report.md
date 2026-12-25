@@ -10,7 +10,7 @@ Runs counted (passing runs, fault injection excluded):
 | LPDDR4 | 74 | 21 | 21 |
 | HBM2 | 59 | 18 | 18 |
 
-Each cell: **cover hits / times the rule was checked**, and for timing rules the smallest slack seen (cycles above the minimum gap; 0 = the controller issued the command at exactly the minimum). A timing rule's cover is that slack-0 case. State and data rules cover their trigger, except S05 (init completes), S06 (the highest bank index), C04 (an MRS, the highest encoding), D01/D02 (two bursts back to back on the data bus), D03 (read/write turnaround with no idle cycle), C01 (debt reaches 8), C02 (a request served by the cap), C05 (a read released ahead of a younger read of the same ID).
+Each cell: **cover hits / times the rule was checked**, and for timing rules the smallest slack seen (cycles above the minimum gap; 0 = the controller issued the command at exactly the minimum). A timing rule's cover is that slack-0 case. State and data rules cover their trigger, except S05 (init completes), S06 (the highest bank index), C04 (an MRS, the highest encoding), D01/D02 (two bursts back to back on the data bus), D03 (read/write turnaround with no idle cycle), C01 (debt reaches 8), C02 (a request served by the cap), C05 (a read released ahead of a younger read of the same ID), C06 (a request held back by an urgent refresh), C07 (a bank waited more than N_BANKS + 4 per-bank intervals), C08 (a CAS picked over a ready ACT or PRE), C09 (a read and a write queued in the same cycle).
 
 Assertion failures in counted runs: **0**.
 
@@ -63,14 +63,18 @@ Assertion failures in counted runs: **0**.
 | C03 | 46299 / 46299 | 61874 / 61874 | 47064 / 47064 |
 | C04 | 665 / 4221942 | 928 / 8400539 | 1520 / 2922372 |
 | C05 | 37391 / 63551 | 48090 / 80188 | 37605 / 64212 |
+| C06 | 44093 / 46390 | 272882 / 286097 | 31084 / 32996 |
+| C07 | n/a | 23850 / 1460644 | n/a |
+| C08 | 1110 / 22279 | 183 / 15128 | 3168 / 34132 |
+| C09 | 1750945 / 4221942 | 1715182 / 8400539 | 1197781 / 2922372 |
 
-Controller measurements (cap on runs): longest wait of the oldest request beyond STARVE_CAP, and the largest refresh debt.
+Controller measurements (cap on runs): longest wait of the oldest request beyond STARVE_CAP, and the largest refresh debt; per-bank mode: the longest time a bank went unrefreshed, in tREFIpb (C07 allows N_BANKS + 10 = 18).
 
-| Profile | max wait - cap | max refresh debt |
-|---|---|---|
-| DDR4 | 1653 | 8 |
-| LPDDR4 | 2765 | 8 |
-| HBM2 | 1303 | 8 |
+| Profile | max wait - cap | max refresh debt | max per-bank refresh gap |
+|---|---|---|---|
+| DDR4 | 1653 | 8 | - |
+| LPDDR4 | 2765 | 8 | 14.2 |
+| HBM2 | 1303 | 8 | - |
 
 ## Covers the controller does not reach
 
@@ -96,6 +100,7 @@ Controller measurements (cap on runs): longest wait of the oldest request beyond
 - T32, DDR4: no per-bank refresh on this profile.
 - T33, DDR4: no per-bank refresh on this profile.
 - S04, DDR4: no per-bank refresh: any REFpb would be the violation.
+- C07, DDR4: no per-bank refresh: every REF refreshes every bank, and C01 bounds the REFs.
 - T10, LPDDR4: no bank groups: same-group (_L) rules not checked.
 - T11, LPDDR4: no bank groups.
 - T12, LPDDR4: no bank groups.
@@ -105,3 +110,4 @@ Controller measurements (cap on runs): longest wait of the oldest request beyond
 - T32, HBM2: no per-bank refresh on this profile.
 - T33, HBM2: no per-bank refresh on this profile.
 - S04, HBM2: no per-bank refresh: any REFpb would be the violation.
+- C07, HBM2: no per-bank refresh: every REF refreshes every bank, and C01 bounds the REFs.

@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # uvm_build.sh: verilate and compile the UVM testbench for one profile. Every test runs from this binary.
 # Usage: scripts/uvm_build.sh <DDR4|LPDDR4|HBM2> [--jobs N]        (run from the junction)
+#   BUILD_TAG=name  build into $WORK_ROOT/uvm_<name> instead of uvm_<profile> (mutation: mut_<profile>)
+#   RTL_DIR=dir     take the RTL files from dir instead of rtl/ (mutation: the switchable work copy)
 #
 # Flags follow the MooresLab bridge flow (UVM 2020.3.2 no-DPI on Verilator 5.055, -O0 because UVM at
 # -O1+ needs more memory than this host has). Added: --x-assign / --x-initial unique, so that
@@ -11,11 +13,12 @@ P="${1:-DDR4}"; shift || true
 JOBS=""
 while [[ $# -gt 0 ]]; do case "$1" in --jobs) JOBS="$2"; shift 2 ;; *) echo "unknown option $1" >&2; exit 2 ;; esac; done
 DEF=(); [[ "$P" != DDR4 ]] && DEF=("+define+MC_PROFILE_$P")
-W="$WORK_ROOT/uvm_$P"; mkdir -p "$W"
+W="$WORK_ROOT/uvm_${BUILD_TAG:-$P}"; mkdir -p "$W"
 cd "$MC_ROOT"
 .venv/Scripts/python.exe scripts/gen_ral.py --check || exit 1
 printf '`include "uvm_pkg_all_v2020_3_2_nodpi.svh"\n' > "$W/uvm_pkg_wrap.sv"
 mapfile -t RTL < <(grep -vE '^\s*(#|$)' rtl/rtl.f)
+if [[ -n "${RTL_DIR:-}" ]]; then RTL=("${RTL[@]/#rtl\//$RTL_DIR/}"); fi
 mapfile -t TB  < <(grep -vE '^\s*(//|$)' tb/uvm/uvm.f)
 rm -f "$W/obj/Vtb_top.exe"
 if [[ -z "$JOBS" ]]; then FREE="$(free_commit_gb || echo 0)"; JOBS=1; [[ "${FREE:-0}" -ge 5 ]] && JOBS=2; fi

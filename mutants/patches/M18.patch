@@ -1,0 +1,10 @@
+# M18 [data path] write data driven one cycle after CWL
+--- a/rtl/wr_data.sv
++++ b/rtl/wr_data.sv
+@@ -71,5 +71,5 @@
+       f_data[wp] <= push_data;
+       f_mask[wp] <= push_mask;
+-      f_due[wp]  <= now + 16'(tim.cwl);
++      f_due[wp]  <= now + 16'(tim.cwl) + 16'd1;
+     end
+ 

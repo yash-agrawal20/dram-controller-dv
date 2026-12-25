@@ -1,0 +1,17 @@
+# M05 [refresh] refresh may be postponed 9 times (limit 9 instead of 8)
+--- a/rtl/refresh.sv
++++ b/rtl/refresh.sv
+@@ -54,5 +54,5 @@
+ 
+       case ({tick, done})
+-        2'b10: if (debt == DEBT_W'(REF_POSTPONE_MAX)) overflow <= 1'b1;
++        2'b10: if (debt == DEBT_W'(REF_POSTPONE_MAX + 1)) overflow <= 1'b1;
+                else                                    debt <= debt + 1'b1;
+         2'b01: if (debt != 0) debt <= debt - 1'b1;
+@@ -66,5 +66,5 @@
+ 
+   assign due       = (debt != 0);
+-  assign urgent    = (debt == DEBT_W'(REF_POSTPONE_MAX)) || (!ctrl.ref_postpone_en && debt != 0);
++  assign urgent    = (debt == DEBT_W'(REF_POSTPONE_MAX + 1)) || (!ctrl.ref_postpone_en && debt != 0);
+   assign postponed = tick && (debt != 0);
+ endmodule

@@ -102,3 +102,7 @@ Notes:
 | C03 | PRE is never sent to a closed bank. JEDEC allows it as a no-op, but in this controller it would mean the bank state is out of sync. |
 | C04 | At most one command per cycle (plan decision P9). This holds by construction, because the bus carries one command, so the checker only asserts that the command encoding is legal. |
 | C05 | Per AXI ID, read responses come back in request order (plan decision P5). |
+| C06 | While the refresh is urgent (debt at 8, or any debt with postponing off), no ACT, RD or WR is issued for a request: to any bank in all-bank mode, to the bank being refreshed in per-bank mode. Added in Stage 7 (mutant M21). |
+| C07 | Per-bank mode: every bank is refreshed within (N_BANKS + 10) tREFIpb, counted from the first per-bank interval end. Round robin with a debt of at most 8 needs N_BANKS + 8. Added in Stage 7 (mutant M20). |
+| C08 | FR-FCFS, outside head-of-line mode: no ACT or PRE for a request while a row-hit CAS is a candidate. White-box (reads the scheduler's candidate set). Added in Stage 7 (mutant M25). |
+| C09 | The age matrix agrees with arrival order (the queues' wait counters); a read and a write queued together: the read is older (D4). White-box. Added in Stage 7 (mutant M27). |
