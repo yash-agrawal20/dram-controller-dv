@@ -7,6 +7,7 @@ log also shows which part of the verification found what.
 | ID | Found | Block | Found by |
 |---|---|---|---|
 | BUG-001 | Stage 4, 2026-12-23 | arrival order (D4) | starvation test, HBM2, traced because its latency looked high |
+| BUG-002 | Stage 6, 2026-12-24 | refresh (D12) | UVM row-conflict (ping-pong) test, LPDDR4; DRAM-bus PREA/REF count |
 
 ## BUG-001: arrival order wraps when a request waits long
 
@@ -34,3 +35,28 @@ is now cap + 200, which would have failed the bug.
 
 **Lesson.** The bound "fewer than 2^(n-1) apart" holds only if it is stated over arrivals, not occupancy.
 Mutant idea for Stage 7: an age matrix that skips the same-cycle read-before-write bit.
+
+## BUG-002: an opportunistic refresh closes every bank and is then dropped
+
+**Symptom.** The UVM ping-pong test (`mc_row_conflict_test`: reads alternating between two rows of one
+bank, one at a time) expects every request after the first to be a row conflict. On LPDDR4 seed 1 only 59 of
+64 were; the others were row misses. The DRAM bus showed 5 PREA but only 1 REF.
+
+**Cause.** Refresh may run early, when it is due and no request is queued (D12). The scheduler re-decided
+this every cycle: `ref_go` needed `!have_req` again on the cycle after the PREA. In this test the next read
+arrived while the PREA's tRP was still running, so `ref_go` dropped, the REF never issued, and the read
+found its bank closed (a miss instead of a conflict). The work of the PREA was wasted and the refresh was
+still owed. Four of the five early refreshes in that run were abandoned this way. The Stage 5 cover T23
+(PREA then ACT at exactly tRPab) was hit by the same sequence, which was misread then as normal traffic.
+
+Nothing illegal happened, so no assertion could fire: the timing was legal and the debt never passed 8.
+Only a check on how the controller used the bus (the test's conflict count) showed it.
+
+**Fix.** A `ref_commit` flop in the scheduler (D12 revised). It is set when refresh issues its PREA (or
+per-bank PRE) and cleared when the REF/REFpb issues. While it is set, refresh keeps going and holds the
+requests that would reopen the closed banks, the same way urgent refresh does. `idle` also waits for it, so
+CTRL cannot switch refresh mode in the middle of one.
+
+**Lesson.** A choice that has already spent a bus command should not be undone by a later cycle's
+condition. Performance checks in tests catch bugs that legal-only assertions cannot. Mutant idea for
+Stage 7: drop `ref_commit` from `ref_go`.

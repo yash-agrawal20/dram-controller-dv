@@ -33,9 +33,10 @@ NA["HBM2"]["S04"] = "no per-bank refresh: any REFpb would be the violation"
 # every entry names the rule or design decision that keeps the gap above the minimum. Key (profile, rule);
 # profile None = every profile.
 NOTES = {
-    (None, "T23"): "the controller issues PREA only as the first step of an all-bank refresh, so a REF always "
-                   "comes between a PREA and the next ACT, and the ACT waits for tRFC after the REF (T29, whose "
-                   "cover is reached). The smallest slack is tRFC itself.",
+    (None, "T23"): "unreachable by design: PREA is issued only by all-bank refresh, and once issued the refresh is "
+                   "committed (D12): REF always follows, so the next ACT waits for tRFC, never just tRPab. The "
+                   "Stage 6 UVM regression did reach T23 before the fix, through BUG-002 (an opportunistic "
+                   "refresh dropped after its PREA).",
     ("HBM2", "T15"): "unreachable by the timing values, as timing_rules.md notes: tFAW = 15 < 4 x tRRD_S = 16, "
                      "so tRRD (T14) alone keeps any 5 ACTs at least 16 cycles apart. The smallest slack is exactly "
                      "16 - 15 = 1. (On LPDDR4, tFAW = 4 x tRRD_S, so the cover is reached when T14 is tight too.)",

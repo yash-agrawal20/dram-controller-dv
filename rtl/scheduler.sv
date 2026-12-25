@@ -36,6 +36,8 @@ module scheduler
   import mc_cfg_pkg::*;
   import mc_pkg::*;
 (
+  input  logic                    clk,
+  input  logic                    rst_n,
 /* verilator lint_off UNUSEDSIGNAL */  // refresh and address-map bits, and the watermarks, are used elsewhere
   input  ctrl_t                   ctrl,
   input  pol_t                    pol,
@@ -95,7 +97,8 @@ module scheduler
   // status
   output logic                    starve_served,  // the request served this cycle was picked by the cap
   output logic                    hol_mode,       // head-of-line this cycle (FCFS or cap)
-  output logic                    ref_active      // refresh owns the bus this cycle
+  output logic                    ref_active,     // refresh owns the bus this cycle
+  output logic                    ref_commit      // a refresh has closed banks and must finish [BUG-002]
 );
   localparam integer NE = 2 * QDEPTH;
   localparam integer EW = $clog2(NE);
@@ -233,7 +236,8 @@ module scheduler
   logic [RIDX_W-1:0] ref_bidx;
   always_comb begin
     any_open = |bank_open;
-    ref_go   = init_done && (ref_urgent || (ref_due && (pb_mode ? !bank_wanted[pb_bank] : !have_req)));
+    ref_go   = init_done && (ref_urgent || ref_commit
+                             || (ref_due && (pb_mode ? !bank_wanted[pb_bank] : !have_req)));
     ref_cmd  = CMD_NOP;
     ref_bidx = '0;
     ref_ok   = 1'b0;
@@ -253,7 +257,15 @@ module scheduler
   logic [NE-1:0] ref_blk;
   always_comb
     for (int i = 0; i < NE; i++)
-      ref_blk[i] = ref_go && ref_urgent && !e_virt[i] && (!pb_mode || e[i].bidx == pb_bank);
+      ref_blk[i] = ref_go && (ref_urgent || ref_commit) && !e_virt[i] && (!pb_mode || e[i].bidx == pb_bank);
+
+  // Once refresh has issued its PREA (all-bank) or PRE (per-bank), it is committed: it goes on to its REF
+  // or REFpb even if a request arrives meanwhile, and holds the requests that would reopen those banks.
+  // Without this an opportunistic refresh could close every bank and then be dropped [BUG-002].
+  always_ff @(posedge clk or negedge rst_n)
+    if (!rst_n)                                          ref_commit <= 1'b0;
+    else if (ref_active && (cmd == CMD_PREA || cmd == CMD_PRE))   ref_commit <= 1'b1;
+    else if (ref_active && (cmd == CMD_REF  || cmd == CMD_REFPB)) ref_commit <= 1'b0;
 
   // ---------------- FR-FCFS candidates [D13] ----------------
   // An entry may issue (timing aside) if it is eligible, its class is allowed and refresh does not hold it.

@@ -154,7 +154,7 @@ module mc_core
       .is_open(bank_open[b]), .open_row(bank_row[b]), .idle_cnt(bank_idle[b]), .state(bank_state[b]));
   end
 
-  logic              ref_due, ref_urgent, pb_mode, ref_postponed, ref_active;
+  logic              ref_due, ref_urgent, pb_mode, ref_postponed, ref_active, ref_commit;
   logic [RIDX_W-1:0] pb_bank;
   refresh u_ref (
     .clk, .rst_n, .en(init_done), .tim, .ctrl, .cmd(s_cmd), .cmd_bidx(s_bidx),
@@ -181,7 +181,7 @@ module mc_core
   // ---------------- scheduler ----------------
   logic starve_served, hol_mode;
   scheduler u_sched (
-    .ctrl, .pol, .drain(drain_mode), .init_done, .init_cmd, .init_mr,
+    .clk, .rst_n, .ctrl, .pol, .drain(drain_mode), .init_done, .init_cmd, .init_mr,
     .rq_valid, .rq_entry, .rq_wait, .wq_valid, .wq_entry, .wq_wait, .wq_full, .older,
     .bank_open, .bank_row, .bank_idle,
     .ok_act, .ok_rd, .ok_wr, .ok_pre, .ok_refpb, .ok_prea, .ok_ref,
@@ -190,7 +190,7 @@ module mc_core
     .cmd(s_cmd), .cmd_bidx(s_bidx), .cmd_row(s_row), .cmd_col(s_col), .cmd_id(s_id),
     .rq_deq, .wq_deq, .deq_idx, .virt, .virt_err, .virt_len, .fwd_src,
     .rq_mark_miss, .rq_mark_conflict(rq_mark_conf), .wq_mark_miss, .wq_mark_conflict(wq_mark_conf),
-    .starve_served, .hol_mode, .ref_active);
+    .starve_served, .hol_mode, .ref_active, .ref_commit);
 
   // ---------------- performance events [D20] ----------------
   logic cas_v, cas_miss, cas_conf;
@@ -232,7 +232,7 @@ module mc_core
 
   // Idle (P7: timing registers writable): nothing queued, in flight or refreshing.
   assign idle = init_done && (rq_count == 0) && (wq_count == 0) && (rd_outstanding == 0)
-             && wd_empty && !dram_wvalid && !rank_busy && !ref_active;
+             && wd_empty && !dram_wvalid && !rank_busy && !ref_active && !ref_commit;
 
   /* verilator lint_off UNUSEDSIGNAL */
   logic unused;

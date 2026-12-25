@@ -1,0 +1,28 @@
+# UVM regression list (scripts/uvm_regress.py). One entry per line:
+#   <test> seeds=<n> [expect=pass|fail] [tag=<UVM error tag a fail run must show>] [profiles=A,B] [args=<plusargs>]
+# Seeds are 1..n. Every entry runs on every profile unless profiles= narrows it.
+# expect=fail entries are the scoreboard's negative control: the run must fail AND report the tag.
+
+mc_init_test             seeds=2
+mc_reg_test              seeds=2
+mc_reg_busy_test         seeds=2
+mc_single_test           seeds=1
+mc_row_hit_test          seeds=1
+mc_row_conflict_test     seeds=1
+mc_bg_interleave_test    seeds=1
+mc_tfaw_test             seeds=2
+mc_refresh_load_test     seeds=1
+mc_refresh_load_test     seeds=1  profiles=LPDDR4  args=+REFPB
+mc_refresh_postpone_test seeds=2
+mc_refresh_postpone_test seeds=1  args=+NOPOSTPONE
+mc_refresh_postpone_test seeds=1  profiles=LPDDR4  args=+REFPB
+mc_starve_test           seeds=1
+mc_starve_test           seeds=1  args=+NOSTARVE
+mc_write_drain_test      seeds=2
+mc_raw_test              seeds=3
+mc_err_test              seeds=2
+mc_backpressure_test     seeds=3
+mc_xcheck_test           seeds=3  args=+verilator+rand+reset+2
+mc_random_test           seeds=20 args=+RANDCFG
+mc_random_test           seeds=1  expect=fail tag=SB-DATA     args=+SB_INJECT=data
+mc_random_test           seeds=1  expect=fail tag=SB-CAS-LEFT args=+SB_INJECT=drop

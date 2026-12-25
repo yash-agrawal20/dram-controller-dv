@@ -125,6 +125,9 @@ Order chosen so each block is testable alone:
 - 15-20 tests from spec section 6, random ones x 20 seeds, run for each profile.
 - **Done when:** regression GREEN for DDR4 / LPDDR4 / HBM2; coverage report generated with every unreachable bin
   explained; bug log (`docs/bug_log.md`) started with every RTL bug found.
+- **Result (2026-12-24):** GREEN, 161 runs over 17 tests (53 / 55 / 53 per profile); 282/282 bins hit or explained
+  per profile; BUG-002 (refresh abandoned after its PREA) found and fixed, Stage 1-5 gates rerun on the fix.
+  See `docs/uvm_env.md`.
 
 ### Stage 7: Mutation testing (~3 h)
 - `mutants/mutants.py` (port of the bridge runner): ~25 mutants, the spec 7 list first.

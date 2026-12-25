@@ -16,13 +16,13 @@ Assertion failures in counted runs: **0**.
 
 | Rule | DDR4 | LPDDR4 | HBM2 |
 |---|---|---|---|
-| T01 | 5400 / 83890, min 0 | 10895 / 107990, min 0 | 5832 / 84010, min 0 |
-| T02 | 36401 / 62427, min 0 | 50721 / 78647, min 0 | 44884 / 62864, min 0 |
-| T03 | 35740 / 45212, min 0 | 45657 / 54878, min 0 | 25444 / 43972, min 0 |
-| T04 | 2531 / 46299, min 0 | 6648 / 61847, min 0 | 3122 / 47064, min 0 |
-| T05 | 38221 / 83890, min 0 | 54434 / 107990, min 0 | 37289 / 84010, min 0 |
-| T06 | 891 / 46299, min 0 | 1646 / 61847, min 0 | 776 / 47064, min 0 |
-| T07 | 4430 / 46299, min 0 | 5657 / 61847, min 0 | 2625 / 47064, min 0 |
+| T01 | 5400 / 83890, min 0 | 10896 / 107990, min 0 | 5832 / 84010, min 0 |
+| T02 | 36401 / 62427, min 0 | 50723 / 78647, min 0 | 44884 / 62864, min 0 |
+| T03 | 35740 / 45212, min 0 | 45655 / 54878, min 0 | 25444 / 43972, min 0 |
+| T04 | 2531 / 46299, min 0 | 6649 / 61874, min 0 | 3122 / 47064, min 0 |
+| T05 | 38221 / 83890, min 0 | 54432 / 107990, min 0 | 37289 / 84010, min 0 |
+| T06 | 891 / 46299, min 0 | 1645 / 61874, min 0 | 776 / 47064, min 0 |
+| T07 | 4430 / 46299, min 0 | 5655 / 61874, min 0 | 2625 / 47064, min 0 |
 | T08 | 10 / 83890, min 0 | 5 / 107990, min 0 | 9 / 84010, min 0 |
 | T09 | 2730 / 83890, min 0 | 4412 / 107990, min 0 | 2628 / 84010, min 0 |
 | T10 | 405 / 83890, min 0 | n/a | 1158 / 84010, min 0 |
@@ -31,37 +31,37 @@ Assertion failures in counted runs: **0**.
 | T13 | 5551 / 62427, min 0 | n/a | 4837 / 62864, min 0 |
 | T14 | 2256 / 83890, min 0 | 3257 / 107990, min 0 | 4338 / 84010, min 0 |
 | T15 | 1893 / 83890, min 0 | 1470 / 107990, min 0 | 0 / 84010, min 1 |
-| T16 | 6012 / 62427, min 0 | 12278 / 78647, min 0 | 6050 / 62864, min 0 |
+| T16 | 6012 / 62427, min 0 | 12277 / 78647, min 0 | 6050 / 62864, min 0 |
 | T17 | 4469 / 45212, min 0 | 4206 / 54878, min 0 | 4395 / 43972, min 0 |
-| T18 | 9341 / 62427, min 0 | 15880 / 78647, min 0 | 2967 / 62864, min 0 |
+| T18 | 9341 / 62427, min 0 | 15881 / 78647, min 0 | 2967 / 62864, min 0 |
 | T19 | 4679 / 45212, min 0 | 5211 / 54878, min 0 | 13326 / 43972, min 0 |
 | T20 | 787 / 1070, min 0 | 1832 / 2473, min 0 | 661 / 911, min 0 |
 | T21 | 26 / 1070, min 0 | 36 / 2473, min 0 | 2 / 911, min 0 |
 | T22 | 239 / 1070, min 0 | 467 / 2473, min 0 | 211 / 911, min 0 |
 | T23 | 0 / 83890, min 421 | 0 / 107990, min 288 | 0 / 84010, min 350 |
-| T24 | 860 / 1420, min 0 | 189 / 2981, min 0 | 739 / 1162, min 0 |
-| T25 | 0 / 1420, min 1 | 0 / 2981, min 6 | 0 / 1162, min 2 |
-| T26 | 1070 / 1420, min 0 | 2460 / 2981, min 0 | 911 / 1162, min 0 |
-| T27 | 0 / 1420, min 6 | 0 / 2981, min 12 | 0 / 1162, min 15 |
-| T28 | 86 / 1420, min 0 | 169 / 2981, min 0 | 63 / 1162, min 0 |
-| T29 | 1245 / 240983, min 0 | 2806 / 313124, min 0 | 972 / 241503, min 0 |
-| T30 | n/a | 1321 / 111370, min 0 | n/a |
-| T31 | n/a | 2446 / 3380, min 0 | n/a |
-| T32 | n/a | 1340 / 111370, min 0 | n/a |
-| T33 | n/a | 0 / 2981 | n/a |
-| D01 | 6012 / 4199960 | 12278 / 8329907 | 6050 / 2845810 |
-| D02 | 4469 / 4199960 | 4206 / 8329907 | 4395 / 2845810 |
+| T24 | 860 / 1464, min 0 | 189 / 3176, min 0 | 739 / 1357, min 0 |
+| T25 | 0 / 1464, min 1 | 0 / 3176, min 6 | 0 / 1357, min 2 |
+| T26 | 1070 / 1464, min 0 | 2460 / 3176, min 0 | 911 / 1357, min 0 |
+| T27 | 0 / 1464, min 6 | 0 / 3176, min 12 | 0 / 1357, min 15 |
+| T28 | 86 / 1464, min 0 | 169 / 3176, min 0 | 63 / 1357, min 0 |
+| T29 | 1289 / 241027, min 0 | 3001 / 313386, min 0 | 1167 / 241698, min 0 |
+| T30 | n/a | 1322 / 111410, min 0 | n/a |
+| T31 | n/a | 2497 / 3420, min 0 | n/a |
+| T32 | n/a | 1336 / 111410, min 0 | n/a |
+| T33 | n/a | 0 / 3176 | n/a |
+| D01 | 6012 / 4221942 | 12277 / 8400539 | 6050 / 2922372 |
+| D02 | 4469 / 4221942 | 4206 / 8400539 | 4395 / 2922372 |
 | D03 | 0 / 107639 | 0 / 133525 | 0 / 106836 |
 | S01 | 83890 / 83890 | 107990 / 107990 | 84010 / 84010 |
 | S02 | 107639 / 107639 | 133525 / 133525 | 106836 / 106836 |
-| S03 | 1420 / 1420 | 2981 / 2981 | 1162 / 1162 |
-| S04 | n/a | 3380 / 3380 | n/a |
+| S03 | 1464 / 1464 | 3176 / 3176 | 1357 / 1357 |
+| S04 | n/a | 3420 / 3420 | n/a |
 | S05 | 95 / 665 | 116 / 928 | 95 / 1520 |
-| S06 | 14444 / 237828 | 38532 / 306742 | 14589 / 237910 |
-| C01 | 45556 / 4199960 | 281955 / 8329907 | 31680 / 2845810 |
+| S06 | 14444 / 237828 | 38539 / 306809 | 14589 / 237910 |
+| C01 | 45556 / 4221942 | 281834 / 8400539 | 31680 / 2922372 |
 | C02 | 86506 / 2633478 | 115729 / 6611509 | 80436 / 2004289 |
-| C03 | 46299 / 46299 | 61847 / 61847 | 47064 / 47064 |
-| C04 | 665 / 4199960 | 928 / 8329907 | 1520 / 2845810 |
+| C03 | 46299 / 46299 | 61874 / 61874 | 47064 / 47064 |
+| C04 | 665 / 4221942 | 928 / 8400539 | 1520 / 2922372 |
 | C05 | 37391 / 63551 | 48090 / 80188 | 37605 / 64212 |
 
 Controller measurements (cap on runs): longest wait of the oldest request beyond STARVE_CAP, and the largest refresh debt.
@@ -74,19 +74,19 @@ Controller measurements (cap on runs): longest wait of the oldest request beyond
 
 ## Covers the controller does not reach
 
-- **T23, DDR4** (checked 83890 times, smallest slack 421): the controller issues PREA only as the first step of an all-bank refresh, so a REF always comes between a PREA and the next ACT, and the ACT waits for tRFC after the REF (T29, whose cover is reached). The smallest slack is tRFC itself.
-- **T25, DDR4** (checked 1420 times, smallest slack 1): before a REF the controller closes any open bank with PREA, so PREA -> REF (T26, tRPab >= tRP on every profile) binds and its cover is reached on most REFs. A REF follows a single-bank PRE only through a PREA issued at least one cycle after that PRE, so T25's slack is at least 1 + tRPab - tRP (1 / 6 / 1 on DDR4 / LPDDR4 / HBM2; LPDDR4 shows exactly 6). A slack of 0 would need the refresh to become owed within tRP of a PRE that closed the last open bank, with no request queued.
-- **T27, DDR4** (checked 1420 times, smallest slack 6): a REF after an RDA comes only from an opportunistic refresh (owed, nothing queued): an urgent refresh holds requests back and closes open banks with PREA, so no RDA precedes it. The RDA is then the last request served, issued as soon as its bank allowed, and the same bank's ACT -> REF tRC (T24) ends later than RDA + tRTP + tRP: by tRC - tRCD_RD - tRTP - tRP = 14 / 25 / 15 cycles on DDR4 / LPDDR4 / HBM2 for the same bank. Smaller slacks come from an RDA to one bank with the REF held by another bank's ACT (T24) or WRA (T28).
+- **T23, DDR4** (checked 83890 times, smallest slack 421): unreachable by design: PREA is issued only by all-bank refresh, and once issued the refresh is committed (D12): REF always follows, so the next ACT waits for tRFC, never just tRPab. The Stage 6 UVM regression did reach T23 before the fix, through BUG-002 (an opportunistic refresh dropped after its PREA).
+- **T25, DDR4** (checked 1464 times, smallest slack 1): before a REF the controller closes any open bank with PREA, so PREA -> REF (T26, tRPab >= tRP on every profile) binds and its cover is reached on most REFs. A REF follows a single-bank PRE only through a PREA issued at least one cycle after that PRE, so T25's slack is at least 1 + tRPab - tRP (1 / 6 / 1 on DDR4 / LPDDR4 / HBM2; LPDDR4 shows exactly 6). A slack of 0 would need the refresh to become owed within tRP of a PRE that closed the last open bank, with no request queued.
+- **T27, DDR4** (checked 1464 times, smallest slack 6): a REF after an RDA comes only from an opportunistic refresh (owed, nothing queued): an urgent refresh holds requests back and closes open banks with PREA, so no RDA precedes it. The RDA is then the last request served, issued as soon as its bank allowed, and the same bank's ACT -> REF tRC (T24) ends later than RDA + tRTP + tRP: by tRC - tRCD_RD - tRTP - tRP = 14 / 25 / 15 cycles on DDR4 / LPDDR4 / HBM2 for the same bank. Smaller slacks come from an RDA to one bank with the REF held by another bank's ACT (T24) or WRA (T28).
 - **D03, DDR4** (checked 107639 times): unreachable on every profile by the timing values: a read-to-write turnaround with no idle cycle needs WR exactly CL + burst - CWL after the RD (8 / 22 / 11 cycles on DDR4 / LPDDR4 / HBM2), but tRTW (T19) is 10 / 26 / 15, so at least 2 / 4 / 4 idle cycles remain; write-to-read leaves at least CL + tWTR_S idle cycles. D03 is the redundant check timing_rules.md describes; the turnaround boundary itself is the T19 and T18 / T13 covers, which are reached.
-- **T23, LPDDR4** (checked 107990 times, smallest slack 288): the controller issues PREA only as the first step of an all-bank refresh, so a REF always comes between a PREA and the next ACT, and the ACT waits for tRFC after the REF (T29, whose cover is reached). The smallest slack is tRFC itself.
-- **T25, LPDDR4** (checked 2981 times, smallest slack 6): before a REF the controller closes any open bank with PREA, so PREA -> REF (T26, tRPab >= tRP on every profile) binds and its cover is reached on most REFs. A REF follows a single-bank PRE only through a PREA issued at least one cycle after that PRE, so T25's slack is at least 1 + tRPab - tRP (1 / 6 / 1 on DDR4 / LPDDR4 / HBM2; LPDDR4 shows exactly 6). A slack of 0 would need the refresh to become owed within tRP of a PRE that closed the last open bank, with no request queued.
-- **T27, LPDDR4** (checked 2981 times, smallest slack 12): a REF after an RDA comes only from an opportunistic refresh (owed, nothing queued): an urgent refresh holds requests back and closes open banks with PREA, so no RDA precedes it. The RDA is then the last request served, issued as soon as its bank allowed, and the same bank's ACT -> REF tRC (T24) ends later than RDA + tRTP + tRP: by tRC - tRCD_RD - tRTP - tRP = 14 / 25 / 15 cycles on DDR4 / LPDDR4 / HBM2 for the same bank. Smaller slacks come from an RDA to one bank with the REF held by another bank's ACT (T24) or WRA (T28).
-- **T33, LPDDR4** (checked 2981 times): REFpb -> REF needs both refresh modes in one run. The mode is set in CTRL, only while idle, and every run keeps one mode, so no REF ever has a REFpb before it (no slack recorded).
+- **T23, LPDDR4** (checked 107990 times, smallest slack 288): unreachable by design: PREA is issued only by all-bank refresh, and once issued the refresh is committed (D12): REF always follows, so the next ACT waits for tRFC, never just tRPab. The Stage 6 UVM regression did reach T23 before the fix, through BUG-002 (an opportunistic refresh dropped after its PREA).
+- **T25, LPDDR4** (checked 3176 times, smallest slack 6): before a REF the controller closes any open bank with PREA, so PREA -> REF (T26, tRPab >= tRP on every profile) binds and its cover is reached on most REFs. A REF follows a single-bank PRE only through a PREA issued at least one cycle after that PRE, so T25's slack is at least 1 + tRPab - tRP (1 / 6 / 1 on DDR4 / LPDDR4 / HBM2; LPDDR4 shows exactly 6). A slack of 0 would need the refresh to become owed within tRP of a PRE that closed the last open bank, with no request queued.
+- **T27, LPDDR4** (checked 3176 times, smallest slack 12): a REF after an RDA comes only from an opportunistic refresh (owed, nothing queued): an urgent refresh holds requests back and closes open banks with PREA, so no RDA precedes it. The RDA is then the last request served, issued as soon as its bank allowed, and the same bank's ACT -> REF tRC (T24) ends later than RDA + tRTP + tRP: by tRC - tRCD_RD - tRTP - tRP = 14 / 25 / 15 cycles on DDR4 / LPDDR4 / HBM2 for the same bank. Smaller slacks come from an RDA to one bank with the REF held by another bank's ACT (T24) or WRA (T28).
+- **T33, LPDDR4** (checked 3176 times): REFpb -> REF needs both refresh modes in one run. The mode is set in CTRL, only while idle, and every run keeps one mode, so no REF ever has a REFpb before it (no slack recorded).
 - **D03, LPDDR4** (checked 133525 times): unreachable on every profile by the timing values: a read-to-write turnaround with no idle cycle needs WR exactly CL + burst - CWL after the RD (8 / 22 / 11 cycles on DDR4 / LPDDR4 / HBM2), but tRTW (T19) is 10 / 26 / 15, so at least 2 / 4 / 4 idle cycles remain; write-to-read leaves at least CL + tWTR_S idle cycles. D03 is the redundant check timing_rules.md describes; the turnaround boundary itself is the T19 and T18 / T13 covers, which are reached.
 - **T15, HBM2** (checked 84010 times, smallest slack 1): unreachable by the timing values, as timing_rules.md notes: tFAW = 15 < 4 x tRRD_S = 16, so tRRD (T14) alone keeps any 5 ACTs at least 16 cycles apart. The smallest slack is exactly 16 - 15 = 1. (On LPDDR4, tFAW = 4 x tRRD_S, so the cover is reached when T14 is tight too.)
-- **T23, HBM2** (checked 84010 times, smallest slack 350): the controller issues PREA only as the first step of an all-bank refresh, so a REF always comes between a PREA and the next ACT, and the ACT waits for tRFC after the REF (T29, whose cover is reached). The smallest slack is tRFC itself.
-- **T25, HBM2** (checked 1162 times, smallest slack 2): before a REF the controller closes any open bank with PREA, so PREA -> REF (T26, tRPab >= tRP on every profile) binds and its cover is reached on most REFs. A REF follows a single-bank PRE only through a PREA issued at least one cycle after that PRE, so T25's slack is at least 1 + tRPab - tRP (1 / 6 / 1 on DDR4 / LPDDR4 / HBM2; LPDDR4 shows exactly 6). A slack of 0 would need the refresh to become owed within tRP of a PRE that closed the last open bank, with no request queued.
-- **T27, HBM2** (checked 1162 times, smallest slack 15): a REF after an RDA comes only from an opportunistic refresh (owed, nothing queued): an urgent refresh holds requests back and closes open banks with PREA, so no RDA precedes it. The RDA is then the last request served, issued as soon as its bank allowed, and the same bank's ACT -> REF tRC (T24) ends later than RDA + tRTP + tRP: by tRC - tRCD_RD - tRTP - tRP = 14 / 25 / 15 cycles on DDR4 / LPDDR4 / HBM2 for the same bank. Smaller slacks come from an RDA to one bank with the REF held by another bank's ACT (T24) or WRA (T28).
+- **T23, HBM2** (checked 84010 times, smallest slack 350): unreachable by design: PREA is issued only by all-bank refresh, and once issued the refresh is committed (D12): REF always follows, so the next ACT waits for tRFC, never just tRPab. The Stage 6 UVM regression did reach T23 before the fix, through BUG-002 (an opportunistic refresh dropped after its PREA).
+- **T25, HBM2** (checked 1357 times, smallest slack 2): before a REF the controller closes any open bank with PREA, so PREA -> REF (T26, tRPab >= tRP on every profile) binds and its cover is reached on most REFs. A REF follows a single-bank PRE only through a PREA issued at least one cycle after that PRE, so T25's slack is at least 1 + tRPab - tRP (1 / 6 / 1 on DDR4 / LPDDR4 / HBM2; LPDDR4 shows exactly 6). A slack of 0 would need the refresh to become owed within tRP of a PRE that closed the last open bank, with no request queued.
+- **T27, HBM2** (checked 1357 times, smallest slack 15): a REF after an RDA comes only from an opportunistic refresh (owed, nothing queued): an urgent refresh holds requests back and closes open banks with PREA, so no RDA precedes it. The RDA is then the last request served, issued as soon as its bank allowed, and the same bank's ACT -> REF tRC (T24) ends later than RDA + tRTP + tRP: by tRC - tRCD_RD - tRTP - tRP = 14 / 25 / 15 cycles on DDR4 / LPDDR4 / HBM2 for the same bank. Smaller slacks come from an RDA to one bank with the REF held by another bank's ACT (T24) or WRA (T28).
 - **D03, HBM2** (checked 106836 times): unreachable on every profile by the timing values: a read-to-write turnaround with no idle cycle needs WR exactly CL + burst - CWL after the RD (8 / 22 / 11 cycles on DDR4 / LPDDR4 / HBM2), but tRTW (T19) is 10 / 26 / 15, so at least 2 / 4 / 4 idle cycles remain; write-to-read leaves at least CL + tWTR_S idle cycles. D03 is the redundant check timing_rules.md describes; the turnaround boundary itself is the T19 and T18 / T13 covers, which are reached.
 
 ## Not applicable
