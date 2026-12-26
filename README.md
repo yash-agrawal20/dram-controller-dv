@@ -131,3 +131,7 @@ Single runs:
 | `scripts/uvm_build.sh DDR4`, then `scripts/uvm_run.sh DDR4 mc_random_test 1 +RANDCFG` | one UVM test |
 | `scripts/formal.sh kind_t` | one proof job (`bmc prove cover live prog kind_t kind_r kind_w kind_q kind_c kind_s`) |
 | `scripts/run_perf.sh DDR4 perf/traces/DDR4_rand.trace <outdir>` | one trace replay |
+
+## License
+
+MIT, see [LICENSE](LICENSE).
