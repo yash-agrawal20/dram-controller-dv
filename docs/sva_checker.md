@@ -75,6 +75,11 @@ sets bits [CL, CL + burst), a WR bits [CWL, CWL + burst); both shift down each e
   ordering bug like BUG-001 cannot hide from it. Once that request has waited STARVE_CAP cycles (FR-FCFS, cap
   on), the scheduler may serve nothing else: every dequeued request is the oldest, every ACT or PRE goes to its
   bank. Refresh commands are exempt, and so is an adaptive-close PRE to a bank no queued request wants.
+  Stage 8 change: wait counters saturate, and two saturated entries cannot be ordered by them, so the checker
+  then broke the tie by index while the scheduler (age matrix) could rightly pick the other one: a false failure.
+  It needs a request stalled for 2^WAIT_W - 1 cycles (65535 in the device profiles, 255 in FORMAL), so no
+  simulation reached it; it was found while setting up the C02 proof. Now, once the oldest has saturated, any saturated
+  entry counts as the oldest, and its bank as the oldest's bank. Below saturation the check is unchanged.
 - **C05**: a read leaves the read queue (to the DRAM, from the write buffer or as SLVERR) only if no older read
   of the same AXI ID is still queued. `rd_return` is in order, so this is per-ID response order (P5).
 

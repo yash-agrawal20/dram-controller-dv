@@ -10,7 +10,7 @@ module wr_data
   import mc_cfg_pkg::*;
   import mc_pkg::*;
 #(
-  parameter int unsigned WFD = 8
+  parameter int unsigned WFD = WFD_DEPTH
 ) (
   input  logic                    clk,
   input  logic                    rst_n,
@@ -33,17 +33,17 @@ module wr_data
 
   logic [BURST_W-1:0]     f_data [WFD];
   logic [BURST_BYTES-1:0] f_mask [WFD];
-  logic [15:0]            f_due  [WFD];
+  logic [WAIT_W-1:0]      f_due  [WFD];
   logic [PW-1:0]          wp, rp;
   logic [PW:0]            cnt;
-  logic [15:0]            now, diff;
+  logic [WAIT_W-1:0]      now, diff;
   logic                   active, start, pop, acc;
   logic [BW-1:0]          beat, cur;
 
   assign acc        = push && can_accept;
   assign can_accept = (cnt < (PW + 1)'(WFD));
   assign diff       = now - f_due[rp];
-  assign start      = !active && (cnt != 0) && !diff[15];         // due cycle reached (or passed)
+  assign start      = !active && (cnt != 0) && !diff[WAIT_W-1];         // due cycle reached (or passed)
   assign cur        = start ? '0 : beat;
   assign pop        = (start || active) && (cur == BW'(BURST_CLK - 1));
 
@@ -70,7 +70,7 @@ module wr_data
     if (acc) begin
       f_data[wp] <= push_data;
       f_mask[wp] <= push_mask;
-      f_due[wp]  <= now + 16'(tim.cwl);
+      f_due[wp]  <= now + WAIT_W'(tim.cwl);
     end
 
   assign empty       = (cnt == 0);

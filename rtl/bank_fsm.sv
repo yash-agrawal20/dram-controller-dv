@@ -26,7 +26,7 @@ module bank_fsm
   input  logic                rank_busy,
   output logic                is_open,
   output logic [ROW_BITS-1:0] open_row,
-  output logic [15:0]         idle_cnt,
+  output logic [WAIT_W-1:0]   idle_cnt,
   output bank_state_e         state
 );
   logic hit, last_refpb;
@@ -40,7 +40,7 @@ module bank_fsm
       idle_cnt   <= '0;
     end else begin
       if (hit && (cmd == CMD_ACT || is_cas(cmd))) idle_cnt <= '0;
-      else if (idle_cnt != 16'hFFFF)              idle_cnt <= idle_cnt + 1'b1;
+      else if (idle_cnt != '1)                    idle_cnt <= idle_cnt + 1'b1;
       if (hit && cmd == CMD_ACT) begin
         is_open    <= 1'b1;
         open_row   <= cmd_row;

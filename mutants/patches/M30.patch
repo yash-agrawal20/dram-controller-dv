@@ -6,5 +6,5 @@
        f_data[wp] <= push_data;
 -      f_mask[wp] <= push_mask;
 +      f_mask[wp] <= {BURST_BYTES{1'b1}};
-       f_due[wp]  <= now + 16'(tim.cwl);
+       f_due[wp]  <= now + WAIT_W'(tim.cwl);
      end

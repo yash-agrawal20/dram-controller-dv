@@ -28,11 +28,23 @@ package mc_pkg;
     BS_REFRESHING  = 3'd4    // closed, inside tRFC (all-bank) or tRFCpb (this bank)
   } bank_state_e;
 
+  // Sizes. The FORMAL profile (Stage 8, spec section 8) shrinks the queues and every counter to what its small
+  // timing values need; the three device profiles use the full sizes.
+`ifdef MC_PROFILE_FORMAL
+  localparam integer QDEPTH   = 4;              // entries per request queue
+  localparam integer ID_W     = 2;              // AXI ID width
+  localparam integer CNT_W    = 6;              // narrow timing counters: sums of up to four 4-bit fields
+  localparam integer WAIT_W   = 8;              // queue wait, bank idle and write-data time counters
+  localparam integer WFD_DEPTH = 4;             // write-data FIFO entries [D9]
+`else
   localparam integer QDEPTH   = 16;             // entries per request queue (spec 3.2 item 2)
+  localparam integer ID_W     = 4;              // AXI ID width (spec 3.1)
+  localparam integer CNT_W    = 10;             // narrow timing counters: sums of up to four 8-bit fields
+  localparam integer WAIT_W   = 16;             // queue wait, bank idle and write-data time counters
+  localparam integer WFD_DEPTH = 8;             // write-data FIFO entries [D9]
+`endif
   localparam integer QIDX_W   = $clog2(QDEPTH);
-  localparam integer ID_W     = 4;               // AXI ID width (spec 3.1)
   localparam integer BURST_W  = BURST_BYTES * 8; // one DRAM burst of data
-  localparam integer CNT_W    = 10;              // narrow timing counters: sums of up to four 8-bit fields
   localparam integer DEBT_W   = 4;               // refresh debt 0..REF_POSTPONE_MAX
   localparam integer RIDX_W   = (BANK_IDX_BITS > 0) ? BANK_IDX_BITS : 1;
   localparam integer AXI_ADDR_W = 40;            // AXI address bits; above ADDR_BITS is out of range [D19]
@@ -55,12 +67,12 @@ package mc_pkg;
 
   // Policy registers that may change at any time (STARVE_CAP, ADAPT_IDLE, WBUF_WM; docs/regmap.md).
   typedef struct packed {
-    logic [15:0]     starve_cap;  // FR-FCFS: the oldest request is served first once it waited this long [D14]
-    logic [15:0]     adapt_k;     // adaptive page policy: close a bank after this many idle cycles [D17]
+    logic [WAIT_W-1:0] starve_cap;  // FR-FCFS: the oldest request is served first once it waited this long [D14]
+    logic [WAIT_W-1:0] adapt_k;     // adaptive page policy: close a bank after this many idle cycles [D17]
     logic [QIDX_W:0] wm_lo;       // write drain mode ends at or below this many writes
     logic [QIDX_W:0] wm_hi;       // write drain mode starts at or above this many writes
   } pol_t;
-  localparam pol_t POL_DEF = '{starve_cap: 16'd256, adapt_k: 16'd32,
+  localparam pol_t POL_DEF = '{starve_cap: WAIT_W'(256), adapt_k: WAIT_W'(32),
                                wm_lo: (QIDX_W + 1)'(4), wm_hi: (QIDX_W + 1)'(12)};
 
   // One-cycle event pulses for the performance counters (apb_regs).

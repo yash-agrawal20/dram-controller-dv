@@ -1,0 +1,43 @@
+# FORMAL: reduced configuration for the Stage 8 formal proofs (spec section 8). Not a real device.
+# 2 bank groups x 2 banks, 4 rows, 2 burst columns, 8-byte bursts (one AXI beat), small timing values
+# chosen so that every rule can bind within a short trace and the relations gen_cfg.py checks hold:
+#   tFAW > 4 x tRRD_S (the tFAW window can delay an ACT), tRPab > tRP, _L > _S for every pair.
+# Request queues shrink to 4 entries (mc_pkg.sv, QDEPTH under MC_PROFILE_FORMAL).
+name: FORMAL
+tck_ps: 1000           # irrelevant for formal (all timing is in clocks)
+structure:
+  dq: 16
+  bl: 4                # 2 clocks per burst
+  bank_groups: 2
+  banks_per_group: 2
+  rows: 4
+  columns: 8           # 2 burst columns
+  refpb: false
+timing:
+  CL:      {value: 3,  src: "formal: small"}
+  CWL:     {value: 2,  src: "formal: small"}
+  tRCD_RD: {value: 2,  src: "formal: small"}
+  tRCD_WR: {value: 2,  src: "formal: small"}
+  tRP:     {value: 2,  src: "formal: small"}
+  tRPab:   {value: 3,  src: "formal: > tRP, so the PREA rules differ from PRE"}
+  tRAS:    {value: 4,  src: "formal: small"}
+  tRC:     {value: 6,  src: "formal: tRAS + tRP"}
+  tRRD_S:  {value: 1,  src: "formal: small"}
+  tRRD_L:  {value: 2,  src: "formal: > tRRD_S"}
+  tFAW:    {value: 6,  src: "formal: > 4 x tRRD_S, so tFAW can bind"}
+  tCCD_S:  {value: 2,  src: "formal: = burst"}
+  tCCD_L:  {value: 3,  src: "formal: > tCCD_S"}
+  tWTR_S:  {value: 1,  src: "formal: small"}
+  tWTR_L:  {value: 2,  src: "formal: > tWTR_S"}
+  tRTW:    {value: 3,  src: "formal: CL + burst - CWL"}
+  tRTP:    {value: 2,  src: "formal: small"}
+  tWR:     {value: 3,  src: "formal: small"}
+  tRFC:    {value: 5,  src: "formal: small"}
+  tREFI:   {value: 16, src: "formal: small, above the worst-case forced-refresh time"}
+  tRFCpb:  {value: 0,  src: "n/a (no per-bank refresh)"}
+  tREFIpb: {value: 0,  src: "n/a (no per-bank refresh)"}
+init:
+  t_reset_wait: 1
+  n_mrs: 2
+  t_mrd: 1
+  t_zqinit: 2

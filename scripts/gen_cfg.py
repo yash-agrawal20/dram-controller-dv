@@ -23,6 +23,7 @@ PROFILES = [  # (yaml file, define that selects it, profile id)
     ("ddr4_2400.yaml", None, 0),
     ("lpddr4_3200.yaml", "MC_PROFILE_LPDDR4", 1),
     ("hbm2.yaml", "MC_PROFILE_HBM2", 2),
+    ("formal.yaml", "MC_PROFILE_FORMAL", 3),     # Stage 8 reduced configuration, formal only
 ]
 TIMING = ["CL", "CWL", "tRCD_RD", "tRCD_WR", "tRP", "tRPab", "tRAS", "tRC", "tRRD_S", "tRRD_L",
           "tFAW", "tCCD_S", "tCCD_L", "tWTR_S", "tWTR_L", "tRTW", "tRTP", "tWR", "tRFC", "tREFI",
@@ -189,17 +190,19 @@ def gen_sv(docs):
          "// Select a profile with +define+MC_PROFILE_LPDDR4 or +define+MC_PROFILE_HBM2 (default DDR4_2400).",
          "/* verilator lint_off UNUSEDPARAM */  // each module uses only some of these",
          "package mc_cfg_pkg;",
-         f"  localparam integer TW_NARROW        = {TW_NARROW};   // width of most timing register fields",
-         f"  localparam integer TW_WIDE          = {TW_WIDE};  // tRFC, tREFI, tRFCpb, tREFIpb",
          f"  localparam integer REF_POSTPONE_MAX = {REF_POSTPONE_MAX};   // refresh debt limit",
          f"  localparam integer AXI_DATA_BYTES   = {AXI_DATA_BYTES};"]
-    order = [docs[1], docs[2], docs[0]]          # LPDDR4, HBM2, then DDR4 as the default branch
+    order = [docs[1], docs[2], docs[3], docs[0]]  # LPDDR4, HBM2, FORMAL, then DDR4 as the default branch
     for n, (doc, d, define, pid) in enumerate(order):
         if define:
             L.append(f"`{'ifdef' if n == 0 else 'elsif'} {define}")
         else:
             L.append("`else")
         L += sv_block(doc, d, pid)
+        # timing field widths: the register map's 8 / 16 bits, except the formal profile's reduced counters
+        tn, tw = (4, 6) if define == "MC_PROFILE_FORMAL" else (TW_NARROW, TW_WIDE)
+        L += [f"  localparam integer TW_NARROW        = {tn};   // width of most timing register fields",
+              f"  localparam integer TW_WIDE          = {tw};  // tRFC, tREFI, tRFCpb, tREFIpb"]
     L += ["`endif", "  // Helper: bank index from {bank group, bank}.",
           "  localparam integer BANK_IDX_BITS    = BG_BITS + BANK_BITS;",
           "  // Bank-group signal width: 1 when there are no bank groups (the field is then always 0).",
@@ -211,7 +214,7 @@ def gen_sv(docs):
         L.append(f"    logic [{'TW_WIDE' if k in WIDE else 'TW_NARROW'}-1:0] {k.lower()};")
     L.append("  } timing_t;")
     L.append("  localparam timing_t TIMING_DEF = '{")
-    L.append(",\n".join(f"    {k.lower()}: {(TW_WIDE if k in WIDE else TW_NARROW)}'({k.upper()}_DEF)" for k in TIMING))
+    L.append(",\n".join(f"    {k.lower()}: {'TW_WIDE' if k in WIDE else 'TW_NARROW'}'({k.upper()}_DEF)" for k in TIMING))
     L += ["  };", ""]
     # Register access by index (APB timing registers at TIMING_REG_BASE + 4 x index, docs/regmap.md).
     L += [f"  localparam integer N_TIMING         = {len(TIMING)};",
@@ -223,7 +226,7 @@ def gen_sv(docs):
           "  /* verilator lint_off UNUSEDSIGNAL */  // a register write uses only the field's width",
           "  function automatic timing_t timing_set(input timing_t t, input int unsigned idx, input logic [31:0] v);",
           "    timing_t r;", "    r = t;", "    case (idx)"]
-    L += [f"      {i}: r.{k.lower()} = v[{(TW_WIDE if k in WIDE else TW_NARROW) - 1}:0];" for i, k in enumerate(TIMING)]
+    L += [f"      {i}: r.{k.lower()} = v[{'TW_WIDE' if k in WIDE else 'TW_NARROW'}-1:0];" for i, k in enumerate(TIMING)]
     L += ["      default: ;", "    endcase", "    return r;", "  endfunction", "  /* verilator lint_on UNUSEDSIGNAL */",
           "endpackage", "/* verilator lint_on UNUSEDPARAM */", ""]
     return "\n".join(L)
@@ -306,7 +309,7 @@ def main():
     if stale:
         print("STALE (rerun scripts/gen_cfg.py):", ", ".join(stale), file=sys.stderr)
         sys.exit(1)
-    print("gen_cfg: 3 profiles OK" + (" (outputs up to date)" if args.check else ""))
+    print(f"gen_cfg: {len(PROFILES)} profiles OK" + (" (outputs up to date)" if args.check else ""))
 
 
 if __name__ == "__main__":

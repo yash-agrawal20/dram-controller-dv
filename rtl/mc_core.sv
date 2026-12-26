@@ -91,7 +91,7 @@ module mc_core
   logic [QDEPTH-1:0]      rq_miss, rq_conf, wq_miss, wq_conf;
   logic [QDEPTH-1:0]      rq_mark_miss, rq_mark_conf, wq_mark_miss, wq_mark_conf;
   req_t                   rq_entry [QDEPTH], wq_entry [QDEPTH];
-  logic [15:0]            rq_wait  [QDEPTH], wq_wait  [QDEPTH];
+  logic [WAIT_W-1:0]      rq_wait  [QDEPTH], wq_wait  [QDEPTH];
   logic                   rq_deq, wq_deq, virt, virt_err;
   logic [7:0]             virt_len;
   logic [QIDX_W-1:0]      deq_idx, fwd_src, rq_enq_idx, wq_enq_idx;
@@ -146,7 +146,7 @@ module mc_core
 
   logic [N_BANKS-1:0]  bank_open;
   logic [ROW_BITS-1:0] bank_row  [N_BANKS];
-  logic [15:0]         bank_idle [N_BANKS];
+  logic [WAIT_W-1:0]   bank_idle [N_BANKS];
   for (genvar b = 0; b < N_BANKS; b++) begin : g_bank
     bank_fsm #(.BANK(b)) u_bank (
       .clk, .rst_n, .cmd(s_cmd), .cmd_bidx(s_bidx), .cmd_row(s_row),

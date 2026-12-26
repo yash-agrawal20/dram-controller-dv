@@ -148,6 +148,13 @@ Order chosen so each block is testable alone:
 - Negative control: two mutants from Stage 7 give counterexamples.
 - Skim arXiv 2209.14021 first for its rule encoding.
 - **Done when:** `docs/formal_report.md` says per property: unbounded (which engine) or bounded to N.
+- **Result (2026-12-25):** harness is `formal/fv_top.sv` + `formal/mc_formal.sby` (FORMAL profile, D25). Every
+  rule unbounded: T01-T33, C01-C06, C08, C09, D01-D03, S01-S06 by k-induction (6 jobs, 25 helper invariants) or
+  ABC PDR; C07 vacuous (per-bank refresh off). Liveness (age <= 200, and a 40-cycle progress lemma) **not
+  proved**: PDR stalled at frames 50 / 42, below the depth a violation needs. Covers at depth 30: 48/57, all 6
+  spec covers reached, the rest explained. Negative control: M01, M24, M06, M21 each give a BMC counterexample
+  (steps 11-25). One checker fix (C02 at saturated waits). All earlier gates rerun: lint, smoke, sweep_lite
+  192/192, Stage 2 bench 57 + 57, UVM regression GREEN 161/161, coverage 282/282 per profile.
 
 ### Stage 9: Performance study + cross-check (~6 h)
 - `perf/gen_traces.py`: sequential, random, strided, 70/30 mix, hot rows; IDs spread over 16 (P5).

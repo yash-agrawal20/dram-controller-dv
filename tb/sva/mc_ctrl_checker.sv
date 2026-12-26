@@ -57,10 +57,10 @@ module mc_ctrl_checker
   input pol_t                pol,
   input logic [QDEPTH-1:0]   rq_valid,
   input req_t                rq_entry [QDEPTH],
-  input logic [15:0]         rq_wait  [QDEPTH],
+  input logic [WAIT_W-1:0]   rq_wait  [QDEPTH],
   input logic [QDEPTH-1:0]   wq_valid,
   input req_t                wq_entry [QDEPTH],
-  input logic [15:0]         wq_wait  [QDEPTH],
+  input logic [WAIT_W-1:0]   wq_wait  [QDEPTH],
   input cmd_e                s_cmd,        // the scheduler's choice (the bus shows it one cycle later)
   input logic [RIDX_W-1:0]   s_bidx,
   input logic                rq_deq,
@@ -82,7 +82,7 @@ module mc_ctrl_checker
   // ---------------- the oldest entry, by wait counter ----------------
   logic              o_valid, o_wr;
   logic [QIDX_W-1:0] o_idx;
-  logic [15:0]       o_wait;
+  logic [WAIT_W-1:0] o_wait;
   logic [RIDX_W-1:0] o_bank;
   always_comb begin
     o_valid = 1'b0; o_wr = 1'b0; o_idx = '0; o_wait = '0;
@@ -97,13 +97,25 @@ module mc_ctrl_checker
     o_bank = o_wr ? wq_entry[o_idx].bidx : rq_entry[o_idx].bidx;
   end
 
-  logic starving, deq, deq_oldest, act_other, pre_other;
+  // Saturated wait counters cannot order their entries (Stage 8, formal): when the oldest has saturated, any
+  // saturated entry may be the true oldest, so C02 accepts any of them and their banks.
+  logic starving, deq, deq_oldest, act_other, pre_other, o_sat;
+  logic [N_BANKS-1:0] o_banks;
   always_comb begin
+    o_sat   = o_valid && (o_wait == '1);
+    o_banks = '0;
+    o_banks[o_bank] = 1'b1;
+    if (o_sat)
+      for (int i = 0; i < QDEPTH; i++) begin
+        if (rq_valid[i] && rq_wait[i] == '1) o_banks[rq_entry[i].bidx] = 1'b1;
+        if (wq_valid[i] && wq_wait[i] == '1) o_banks[wq_entry[i].bidx] = 1'b1;
+      end
     starving   = ctrl.sched_mode && ctrl.starve_en && o_valid && (o_wait >= pol.starve_cap);
     deq        = rq_deq || wq_deq;
-    deq_oldest = (rq_deq && !o_wr && deq_idx == o_idx) || (wq_deq && o_wr && deq_idx == o_idx);
-    act_other  = (s_cmd == CMD_ACT) && !ref_active && (s_bidx != o_bank);
-    pre_other  = (s_cmd == CMD_PRE) && !ref_active && (s_bidx != o_bank) && bank_wanted[s_bidx];
+    deq_oldest = (rq_deq && !o_wr && deq_idx == o_idx) || (wq_deq && o_wr && deq_idx == o_idx)
+              || (o_sat && ((rq_deq && rq_wait[deq_idx] == '1) || (wq_deq && wq_wait[deq_idx] == '1)));
+    act_other  = (s_cmd == CMD_ACT) && !ref_active && !o_banks[s_bidx];
+    pre_other  = (s_cmd == CMD_PRE) && !ref_active && !o_banks[s_bidx] && bank_wanted[s_bidx];
   end
 
   // ---------------- C05: per-ID release order ----------------
@@ -198,13 +210,13 @@ module mc_ctrl_checker
     for (int i = 0; i < 2 * QDEPTH; i++)
       for (int k = 0; k < 2 * QDEPTH; k++) begin
         logic        vi, vk, wi_rd;
-        logic [15:0] wi, wk;
+        logic [WAIT_W-1:0] wi, wk;
         vi    = (i < QDEPTH) ? rq_valid[i % QDEPTH] : wq_valid[i % QDEPTH];
         vk    = (k < QDEPTH) ? rq_valid[k % QDEPTH] : wq_valid[k % QDEPTH];
         wi    = (i < QDEPTH) ? rq_wait[i % QDEPTH]  : wq_wait[i % QDEPTH];
         wk    = (k < QDEPTH) ? rq_wait[k % QDEPTH]  : wq_wait[k % QDEPTH];
         wi_rd = (i < QDEPTH) && (k >= QDEPTH);
-        if (i != k && vi && vk && wi != 16'hFFFF && wk != 16'hFFFF) begin
+        if (i != k && vi && vk && wi != '1 && wk != '1) begin
           if ((wi > wk || (wi == wk && wi_rd)) && !(older[i][k] && !older[k][i])) age_bad = 1'b1;
           if (wi == wk && wi_rd) same_cycle = 1'b1;
         end

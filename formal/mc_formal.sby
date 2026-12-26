@@ -1,0 +1,109 @@
+# mc_formal.sby: Stage 8 formal jobs (docs/formal_report.md). Run with scripts/formal.sh.
+#   bmc   : bounded model check of every assertion (both checkers, the DUT error flags) from reset
+#   prove : unbounded proof (ABC PDR) of the rules no k-induction job covers: C04 CFG D01 D03 S02 S04-S06 C07 C08
+#           (S01, S03 and C03 need the bank-state helper: kind_s)
+#   cover : the spec 8 covers and every checker cover (assertions removed: the proof jobs cover them)
+#   live  : bounded liveness, the age of any queued request <= LIVE_N with the cap on or in FCFS (ABC PDR);
+#           only a_live is kept
+#   prog  : the head-of-line progress lemma a_prog (ABC PDR, LIVE assumptions)
+#   kind_t: k-induction of the timing rules T01-T33 with the helper invariants h_t_* (fv_top.sv, HELPERS);
+#           every other assertion is removed, so the job proves exactly these
+#   kind_r: k-induction of refresh: C01 (debt <= 8), C06 (urgent refresh holds requests), no overflow, with the
+#           refresh helpers h_r_* and counter bounds h_b_* (and the timing helpers)
+#   kind_w: k-induction of the write data path: D02 and no late burst, with the FIFO helpers h_w_*
+#   kind_q: k-induction of the queues and read return: C09 (age order), C05 (per-ID order), no orphan data,
+#           with the read-path helpers h_o_* and the queue helpers h_q_*
+#   kind_c: k-induction of the starvation cap: C02, with the queue helpers h_q_* and C09
+#   kind_s: k-induction of the bank-state rules S01-S03 and C03 with h_s_open (FSM open flags = checker's)
+[tasks]
+bmc
+prove
+cover
+live
+kind_t
+kind_r
+kind_w
+kind_q
+kind_c
+kind_s
+prog
+
+[options]
+bmc: mode bmc
+bmc: depth 30
+prove: mode prove
+cover: mode cover
+cover: depth 30
+live: mode prove
+prog: mode prove
+kind_t: mode prove
+kind_t: depth 4
+kind_r: mode prove
+kind_r: depth 20
+kind_w: mode prove
+kind_w: depth 4
+kind_q: mode prove
+kind_q: depth 4
+kind_c: mode prove
+kind_c: depth 4
+kind_s: mode prove
+kind_s: depth 4
+multiclock off
+
+[engines]
+bmc: smtbmc yices
+prove: abc pdr
+cover: smtbmc yices
+live: abc pdr
+prog: abc pdr
+kind_t: smtbmc yices
+kind_r: smtbmc yices
+kind_w: smtbmc yices
+kind_q: smtbmc yices
+kind_c: smtbmc yices
+kind_s: smtbmc yices
+
+[script]
+plugin -i slang
+bmc: read_slang -D SYNTHESIS -D MC_PROFILE_FORMAL --top fv_top -I . mc_cfg_pkg.sv mc_pkg.sv addr_map.sv req_queue.sv age_matrix.sv init_seq.sv timing_tracker.sv bank_fsm.sv refresh.sv wr_data.sv rd_return.sv scheduler.sv mc_core.sv dram_timing_checker.sv mc_ctrl_checker.sv mc_bind.sv fv_top.sv
+prove: read_slang -D SYNTHESIS -D MC_PROFILE_FORMAL --top fv_top -I . mc_cfg_pkg.sv mc_pkg.sv addr_map.sv req_queue.sv age_matrix.sv init_seq.sv timing_tracker.sv bank_fsm.sv refresh.sv wr_data.sv rd_return.sv scheduler.sv mc_core.sv dram_timing_checker.sv mc_ctrl_checker.sv mc_bind.sv fv_top.sv
+cover: read_slang -D SYNTHESIS -D MC_PROFILE_FORMAL --top fv_top -I . mc_cfg_pkg.sv mc_pkg.sv addr_map.sv req_queue.sv age_matrix.sv init_seq.sv timing_tracker.sv bank_fsm.sv refresh.sv wr_data.sv rd_return.sv scheduler.sv mc_core.sv dram_timing_checker.sv mc_ctrl_checker.sv mc_bind.sv fv_top.sv
+live: read_slang -D SYNTHESIS -D MC_PROFILE_FORMAL -D LIVE --top fv_top -I . mc_cfg_pkg.sv mc_pkg.sv addr_map.sv req_queue.sv age_matrix.sv init_seq.sv timing_tracker.sv bank_fsm.sv refresh.sv wr_data.sv rd_return.sv scheduler.sv mc_core.sv dram_timing_checker.sv mc_ctrl_checker.sv mc_bind.sv fv_top.sv
+prog: read_slang -D SYNTHESIS -D MC_PROFILE_FORMAL -D LIVE --top fv_top -I . mc_cfg_pkg.sv mc_pkg.sv addr_map.sv req_queue.sv age_matrix.sv init_seq.sv timing_tracker.sv bank_fsm.sv refresh.sv wr_data.sv rd_return.sv scheduler.sv mc_core.sv dram_timing_checker.sv mc_ctrl_checker.sv mc_bind.sv fv_top.sv
+kind_t: read_slang -D SYNTHESIS -D MC_PROFILE_FORMAL -D HELPERS --top fv_top -I . mc_cfg_pkg.sv mc_pkg.sv addr_map.sv req_queue.sv age_matrix.sv init_seq.sv timing_tracker.sv bank_fsm.sv refresh.sv wr_data.sv rd_return.sv scheduler.sv mc_core.sv dram_timing_checker.sv mc_ctrl_checker.sv mc_bind.sv fv_top.sv
+kind_q: read_slang -D SYNTHESIS -D MC_PROFILE_FORMAL -D HELPERS --top fv_top -I . mc_cfg_pkg.sv mc_pkg.sv addr_map.sv req_queue.sv age_matrix.sv init_seq.sv timing_tracker.sv bank_fsm.sv refresh.sv wr_data.sv rd_return.sv scheduler.sv mc_core.sv dram_timing_checker.sv mc_ctrl_checker.sv mc_bind.sv fv_top.sv
+kind_c: read_slang -D SYNTHESIS -D MC_PROFILE_FORMAL -D HELPERS --top fv_top -I . mc_cfg_pkg.sv mc_pkg.sv addr_map.sv req_queue.sv age_matrix.sv init_seq.sv timing_tracker.sv bank_fsm.sv refresh.sv wr_data.sv rd_return.sv scheduler.sv mc_core.sv dram_timing_checker.sv mc_ctrl_checker.sv mc_bind.sv fv_top.sv
+kind_s: read_slang -D SYNTHESIS -D MC_PROFILE_FORMAL -D HELPERS --top fv_top -I . mc_cfg_pkg.sv mc_pkg.sv addr_map.sv req_queue.sv age_matrix.sv init_seq.sv timing_tracker.sv bank_fsm.sv refresh.sv wr_data.sv rd_return.sv scheduler.sv mc_core.sv dram_timing_checker.sv mc_ctrl_checker.sv mc_bind.sv fv_top.sv
+kind_w: read_slang -D SYNTHESIS -D MC_PROFILE_FORMAL -D HELPERS --top fv_top -I . mc_cfg_pkg.sv mc_pkg.sv addr_map.sv req_queue.sv age_matrix.sv init_seq.sv timing_tracker.sv bank_fsm.sv refresh.sv wr_data.sv rd_return.sv scheduler.sv mc_core.sv dram_timing_checker.sv mc_ctrl_checker.sv mc_bind.sv fv_top.sv
+kind_r: read_slang -D SYNTHESIS -D MC_PROFILE_FORMAL -D HELPERS --top fv_top -I . mc_cfg_pkg.sv mc_pkg.sv addr_map.sv req_queue.sv age_matrix.sv init_seq.sv timing_tracker.sv bank_fsm.sv refresh.sv wr_data.sv rd_return.sv scheduler.sv mc_core.sv dram_timing_checker.sv mc_ctrl_checker.sv mc_bind.sv fv_top.sv
+prep -top fv_top
+flatten
+prove: chformal -assert -remove fv_top/t:$check fv_top/*u_tchk.a_C04 fv_top/*u_tchk.a_CFG fv_top/*u_tchk.a_D01 fv_top/*u_tchk.a_D03 fv_top/*u_tchk.a_S02 fv_top/*u_tchk.a_S04 fv_top/*u_tchk.a_S05 fv_top/*u_tchk.a_S06 fv_top/*u_cchk.a_C07 fv_top/*u_cchk.a_C08 %u %u %u %u %u %u %u %u %u %d
+live: chformal -assert -remove fv_top/t:$check fv_top/a_live %d
+prog: chformal -assert -remove fv_top/t:$check fv_top/a_prog %d
+cover: chformal -assert -remove
+kind_t: chformal -assert -remove fv_top/t:$check fv_top/h_t_* fv_top/*u_tchk.a_T* %u %d
+kind_w: chformal -assert -remove fv_top/t:$check fv_top/h_w_* fv_top/h_t_* fv_top/*u_tchk.a_D02 fv_top/a_no_wr_late %u %u %u %d
+kind_q: chformal -assert -remove fv_top/t:$check fv_top/h_o_* fv_top/h_q_* fv_top/h_t_* fv_top/*u_cchk.a_C05 fv_top/*u_cchk.a_C09 fv_top/a_no_orphan %u %u %u %u %u %d
+kind_c: chformal -assert -remove fv_top/t:$check fv_top/h_q_* fv_top/*u_cchk.a_C02 fv_top/*u_cchk.a_C09 %u %u %d
+kind_s: chformal -assert -remove fv_top/t:$check fv_top/h_s_* fv_top/*u_tchk.a_S01 fv_top/*u_tchk.a_S02 fv_top/*u_tchk.a_S03 fv_top/*u_tchk.a_C03 %u %u %u %u %d
+kind_r: chformal -assert -remove fv_top/t:$check fv_top/h_r_* fv_top/h_b_* fv_top/h_t_* fv_top/*u_cchk.a_C01 fv_top/*u_cchk.a_C06 fv_top/a_no_overflow %u %u %u %u %u %d
+
+[files]
+src/mc_cfg_pkg.sv
+src/mc_pkg.sv
+src/addr_map.sv
+src/req_queue.sv
+src/age_matrix.sv
+src/init_seq.sv
+src/timing_tracker.sv
+src/bank_fsm.sv
+src/refresh.sv
+src/wr_data.sv
+src/rd_return.sv
+src/scheduler.sv
+src/mc_core.sv
+src/dram_timing_checker.sv
+src/mc_ctrl_checker.sv
+src/mc_bind.sv
+src/fv_top.sv

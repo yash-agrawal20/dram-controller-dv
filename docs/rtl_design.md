@@ -68,6 +68,7 @@ Registers: `docs/regmap.md`.
 | D22 | apb_regs | PSLVERR for an unmapped or unaligned address, a write to a read-only register, a write to CTRL or a timing register while not idle (P7), and values the controller cannot use (page_policy = 3; WBUF_WM with hi = 0, hi > 16 or lo >= hi). The write is dropped. | Each is a clear assertion and a register test. An unusable watermark setting could otherwise wedge the write buffer. |
 | D23 | mc_lite | "Idle" for P7 includes the front end: no AXI transaction between its address handshake and its response. | A CTRL write (e.g. the address map) while a request sits in the front end would decode it under the wrong settings. |
 | D24 | mc_pkg | CTRL resets to FR-FCFS, starvation cap on (256 cycles), open page, RoBaCo, postponing on. | The useful configuration out of reset; FCFS stays one register write away as the baseline. |
+| D25 | mc_pkg, mc_cfg_pkg | Sizes are set by the profile (Stage 8): QDEPTH, ID_W, CNT_W, WAIT_W (wait counters, STARVE_CAP, ADAPT_K), WFD_DEPTH and the timing-field widths TW_NARROW / TW_WIDE. The device profiles keep 16 / 4 / 10 / 16 / 8 and 8 / 16 bits; the formal-only FORMAL profile uses 4 / 2 / 6 / 8 / 4 and 4 / 6. | The proofs run on the same RTL source as simulation, only smaller. Every width that formal must enumerate shrinks, while each relation between rules stays (cfg/formal.yaml). |
 
 ## Stage 4 status
 

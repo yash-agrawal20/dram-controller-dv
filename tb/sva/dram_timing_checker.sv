@@ -57,10 +57,14 @@ module dram_timing_checker
   localparam int NR    = 44;
   localparam int N_TIM = 33;               // R_T01 .. R_T33 are timing rules (slack based)
 
-  localparam int CW    = 16;               // "cycles since" counters
+  localparam int CW    = WAIT_W;           // "cycles since" counters (16; 8 in the FORMAL profile)
   localparam logic [CW-1:0] NEVER = '1;    // saturated: no such command yet, or long enough ago
   localparam int BIG   = 1 << 20;          // slack when no earlier command constrains the rule
+`ifdef MC_PROFILE_FORMAL
+  localparam int LOOK  = 16;               // data-bus lookahead; CL/CWL + burst must fit (a_CFG)
+`else
   localparam int LOOK  = 64;               // data-bus lookahead; CL/CWL + burst must fit (a_CFG)
+`endif
   localparam logic [LOOK-1:0] BMASK = LOOK'((64'd1 << BURST_CLK) - 64'd1);
 
   // ---------------- state ----------------
@@ -92,7 +96,7 @@ module dram_timing_checker
   logic init_now;
   int   wrec, wtr_l, wtr_s;
   logic [LOOK-1:0] r_new, w_new;
-  logic [5:0]      cl_m1, cwl_m1;     // lookahead index of the cycle just before a new burst (a_CFG: < LOOK)
+  logic [$clog2(LOOK)-1:0] cl_m1, cwl_m1;     // lookahead index of the cycle just before a new burst (a_CFG: < LOOK)
 
   always_comb begin
     b = (HAS_BG != 0) ? int'(bg) * N_BANK_PER_BG + int'(bank) : int'(bank);
@@ -112,8 +116,8 @@ module dram_timing_checker
     wtr_s    = int'(tim.cwl) + BURST_CLK + int'(tim.twtr_s);       // WR -> RD, other group
     // init completes tZQinit after the last init MRS (S05); the command on that edge is already legal
     init_now = init_q || (int'(n_mrs) >= INIT_N_MRS && int'(s_mrs) >= INIT_T_ZQINIT);
-    cl_m1    = 6'(tim.cl - 1'b1);
-    cwl_m1   = 6'(tim.cwl - 1'b1);
+    cl_m1    = $clog2(LOOK)'(tim.cl - 1'b1);
+    cwl_m1   = $clog2(LOOK)'(tim.cwl - 1'b1);
     r_new    = is_rdc ? (BMASK << tim.cl)  : '0;
     w_new    = is_wrc ? (BMASK << tim.cwl) : '0;
   end

@@ -95,7 +95,7 @@ MUTANTS = [
     (17, "timing", "PREA followed by tRPpb instead of tRPab", [L],
      [(TT, "expr", "lw(WW'(tim.trpab))", "lw(WW'(tim.trp))")]),
     (18, "data path", "write data driven one cycle after CWL", [D],
-     [(WD, "expr", "now + 16'(tim.cwl)", "now + 16'(tim.cwl) + 16'd1")]),
+     [(WD, "expr", "now + WAIT_W'(tim.cwl)", "now + WAIT_W'(tim.cwl) + WAIT_W'(1)")]),
     # --- refresh ---
     (19, "refresh", "debt not incremented when an interval passes (refresh owed is forgotten)", [D],
      [(RF, "stmt", "debt <= debt + 1'b1;", "", "else                                    debt <= debt + 1'b1;")]),
@@ -126,7 +126,7 @@ MUTANTS = [
     (31, "counters", "row-hit counter also counts row misses", [D],
      [(CO, "expr", "cas_v && !cas_miss && !cas_conf", "cas_v && !cas_conf", "ev.hit       = cas_v && !cas_miss && !cas_conf;")]),
     (32, "registers", "STARVE_CAP bit 15 not written", [D],
-     [(AR, "expr", "pwdata[15:0]", "{1'b0, pwdata[14:0]}", "pol.starve_cap <= pwdata[15:0];")]),
+     [(AR, "expr", "pwdata[WAIT_W-1:0]", "{1'b0, pwdata[WAIT_W-2:0]}", "pol.starve_cap <= pwdata[WAIT_W-1:0];")]),
     (33, "init", "one mode-register write fewer in the power-up sequence", [D],
      [(IN, "expr", "8'(INIT_N_MRS - 1)", "8'(INIT_N_MRS - 2)")]),
 ]

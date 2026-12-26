@@ -5,8 +5,6 @@
 // Select a profile with +define+MC_PROFILE_LPDDR4 or +define+MC_PROFILE_HBM2 (default DDR4_2400).
 /* verilator lint_off UNUSEDPARAM */  // each module uses only some of these
 package mc_cfg_pkg;
-  localparam integer TW_NARROW        = 8;   // width of most timing register fields
-  localparam integer TW_WIDE          = 16;  // tRFC, tREFI, tRFCpb, tREFIpb
   localparam integer REF_POSTPONE_MAX = 8;   // refresh debt limit
   localparam integer AXI_DATA_BYTES   = 8;
 `ifdef MC_PROFILE_LPDDR4
@@ -55,6 +53,8 @@ package mc_cfg_pkg;
   localparam integer INIT_N_MRS       = 8;
   localparam integer INIT_T_MRD       = 10;
   localparam integer INIT_T_ZQINIT    = 1600;
+  localparam integer TW_NARROW        = 8;   // width of most timing register fields
+  localparam integer TW_WIDE          = 16;  // tRFC, tREFI, tRFCpb, tREFIpb
 `elsif MC_PROFILE_HBM2
   localparam integer PROFILE_ID       = 2;  // HBM2
   localparam integer TCK_PS           = 1000;
@@ -101,6 +101,56 @@ package mc_cfg_pkg;
   localparam integer INIT_N_MRS       = 16;
   localparam integer INIT_T_MRD       = 8;
   localparam integer INIT_T_ZQINIT    = 512;
+  localparam integer TW_NARROW        = 8;   // width of most timing register fields
+  localparam integer TW_WIDE          = 16;  // tRFC, tREFI, tRFCpb, tREFIpb
+`elsif MC_PROFILE_FORMAL
+  localparam integer PROFILE_ID       = 3;  // FORMAL
+  localparam integer TCK_PS           = 1000;
+  localparam integer DQ               = 16;  // channel data bits
+  localparam integer BL               = 4;  // burst length in beats
+  localparam integer BURST_CLK        = 2;  // clocks per burst on the data bus
+  localparam integer DATA_W           = 32;  // DRAM-side data bits per clock (2 beats, DDR)
+  localparam integer N_BG             = 2;  // 1 = no bank groups
+  localparam integer HAS_BG           = 1;
+  localparam integer N_BANK_PER_BG    = 2;
+  localparam integer N_BANKS          = 4;
+  localparam integer ROW_BITS         = 2;
+  localparam integer BG_BITS          = 1;  // 0 when there are no bank groups
+  localparam integer BANK_BITS        = 1;  // bank within a group
+  localparam integer COL_BITS         = 1;  // burst-column address bits
+  localparam integer OFFSET_BITS      = 3;  // byte offset within one burst
+  localparam integer ADDR_BITS        = 8;  // physical address bits decoded
+  localparam integer BURST_BYTES      = 8;
+  localparam integer AXI_BEATS        = 1;  // 64-bit AXI beats per DRAM burst
+  localparam integer REFPB_EN         = 0;
+  localparam integer CL_DEF           = 3;
+  localparam integer CWL_DEF          = 2;
+  localparam integer TRCD_RD_DEF      = 2;
+  localparam integer TRCD_WR_DEF      = 2;
+  localparam integer TRP_DEF          = 2;
+  localparam integer TRPAB_DEF        = 3;
+  localparam integer TRAS_DEF         = 4;
+  localparam integer TRC_DEF          = 6;
+  localparam integer TRRD_S_DEF       = 1;
+  localparam integer TRRD_L_DEF       = 2;
+  localparam integer TFAW_DEF         = 6;
+  localparam integer TCCD_S_DEF       = 2;
+  localparam integer TCCD_L_DEF       = 3;
+  localparam integer TWTR_S_DEF       = 1;
+  localparam integer TWTR_L_DEF       = 2;
+  localparam integer TRTW_DEF         = 3;
+  localparam integer TRTP_DEF         = 2;
+  localparam integer TWR_DEF          = 3;
+  localparam integer TRFC_DEF         = 5;
+  localparam integer TREFI_DEF        = 16;
+  localparam integer TRFCPB_DEF       = 0;
+  localparam integer TREFIPB_DEF      = 0;
+  localparam integer INIT_T_RESET_WAIT = 1;
+  localparam integer INIT_N_MRS       = 2;
+  localparam integer INIT_T_MRD       = 1;
+  localparam integer INIT_T_ZQINIT    = 2;
+  localparam integer TW_NARROW        = 4;   // width of most timing register fields
+  localparam integer TW_WIDE          = 6;  // tRFC, tREFI, tRFCpb, tREFIpb
 `else
   localparam integer PROFILE_ID       = 0;  // DDR4_2400
   localparam integer TCK_PS           = 833;
@@ -147,6 +197,8 @@ package mc_cfg_pkg;
   localparam integer INIT_N_MRS       = 7;
   localparam integer INIT_T_MRD       = 8;
   localparam integer INIT_T_ZQINIT    = 1024;
+  localparam integer TW_NARROW        = 8;   // width of most timing register fields
+  localparam integer TW_WIDE          = 16;  // tRFC, tREFI, tRFCpb, tREFIpb
 `endif
   // Helper: bank index from {bank group, bank}.
   localparam integer BANK_IDX_BITS    = BG_BITS + BANK_BITS;
@@ -179,28 +231,28 @@ package mc_cfg_pkg;
     logic [TW_WIDE-1:0] trefipb;
   } timing_t;
   localparam timing_t TIMING_DEF = '{
-    cl: 8'(CL_DEF),
-    cwl: 8'(CWL_DEF),
-    trcd_rd: 8'(TRCD_RD_DEF),
-    trcd_wr: 8'(TRCD_WR_DEF),
-    trp: 8'(TRP_DEF),
-    trpab: 8'(TRPAB_DEF),
-    tras: 8'(TRAS_DEF),
-    trc: 8'(TRC_DEF),
-    trrd_s: 8'(TRRD_S_DEF),
-    trrd_l: 8'(TRRD_L_DEF),
-    tfaw: 8'(TFAW_DEF),
-    tccd_s: 8'(TCCD_S_DEF),
-    tccd_l: 8'(TCCD_L_DEF),
-    twtr_s: 8'(TWTR_S_DEF),
-    twtr_l: 8'(TWTR_L_DEF),
-    trtw: 8'(TRTW_DEF),
-    trtp: 8'(TRTP_DEF),
-    twr: 8'(TWR_DEF),
-    trfc: 16'(TRFC_DEF),
-    trefi: 16'(TREFI_DEF),
-    trfcpb: 16'(TRFCPB_DEF),
-    trefipb: 16'(TREFIPB_DEF)
+    cl: TW_NARROW'(CL_DEF),
+    cwl: TW_NARROW'(CWL_DEF),
+    trcd_rd: TW_NARROW'(TRCD_RD_DEF),
+    trcd_wr: TW_NARROW'(TRCD_WR_DEF),
+    trp: TW_NARROW'(TRP_DEF),
+    trpab: TW_NARROW'(TRPAB_DEF),
+    tras: TW_NARROW'(TRAS_DEF),
+    trc: TW_NARROW'(TRC_DEF),
+    trrd_s: TW_NARROW'(TRRD_S_DEF),
+    trrd_l: TW_NARROW'(TRRD_L_DEF),
+    tfaw: TW_NARROW'(TFAW_DEF),
+    tccd_s: TW_NARROW'(TCCD_S_DEF),
+    tccd_l: TW_NARROW'(TCCD_L_DEF),
+    twtr_s: TW_NARROW'(TWTR_S_DEF),
+    twtr_l: TW_NARROW'(TWTR_L_DEF),
+    trtw: TW_NARROW'(TRTW_DEF),
+    trtp: TW_NARROW'(TRTP_DEF),
+    twr: TW_NARROW'(TWR_DEF),
+    trfc: TW_WIDE'(TRFC_DEF),
+    trefi: TW_WIDE'(TREFI_DEF),
+    trfcpb: TW_WIDE'(TRFCPB_DEF),
+    trefipb: TW_WIDE'(TREFIPB_DEF)
   };
 
   localparam integer N_TIMING         = 22;
@@ -237,28 +289,28 @@ package mc_cfg_pkg;
     timing_t r;
     r = t;
     case (idx)
-      0: r.cl = v[7:0];
-      1: r.cwl = v[7:0];
-      2: r.trcd_rd = v[7:0];
-      3: r.trcd_wr = v[7:0];
-      4: r.trp = v[7:0];
-      5: r.trpab = v[7:0];
-      6: r.tras = v[7:0];
-      7: r.trc = v[7:0];
-      8: r.trrd_s = v[7:0];
-      9: r.trrd_l = v[7:0];
-      10: r.tfaw = v[7:0];
-      11: r.tccd_s = v[7:0];
-      12: r.tccd_l = v[7:0];
-      13: r.twtr_s = v[7:0];
-      14: r.twtr_l = v[7:0];
-      15: r.trtw = v[7:0];
-      16: r.trtp = v[7:0];
-      17: r.twr = v[7:0];
-      18: r.trfc = v[15:0];
-      19: r.trefi = v[15:0];
-      20: r.trfcpb = v[15:0];
-      21: r.trefipb = v[15:0];
+      0: r.cl = v[TW_NARROW-1:0];
+      1: r.cwl = v[TW_NARROW-1:0];
+      2: r.trcd_rd = v[TW_NARROW-1:0];
+      3: r.trcd_wr = v[TW_NARROW-1:0];
+      4: r.trp = v[TW_NARROW-1:0];
+      5: r.trpab = v[TW_NARROW-1:0];
+      6: r.tras = v[TW_NARROW-1:0];
+      7: r.trc = v[TW_NARROW-1:0];
+      8: r.trrd_s = v[TW_NARROW-1:0];
+      9: r.trrd_l = v[TW_NARROW-1:0];
+      10: r.tfaw = v[TW_NARROW-1:0];
+      11: r.tccd_s = v[TW_NARROW-1:0];
+      12: r.tccd_l = v[TW_NARROW-1:0];
+      13: r.twtr_s = v[TW_NARROW-1:0];
+      14: r.twtr_l = v[TW_NARROW-1:0];
+      15: r.trtw = v[TW_NARROW-1:0];
+      16: r.trtp = v[TW_NARROW-1:0];
+      17: r.twr = v[TW_NARROW-1:0];
+      18: r.trfc = v[TW_WIDE-1:0];
+      19: r.trefi = v[TW_WIDE-1:0];
+      20: r.trfcpb = v[TW_WIDE-1:0];
+      21: r.trefipb = v[TW_WIDE-1:0];
       default: ;
     endcase
     return r;

@@ -31,7 +31,7 @@ module req_queue
   // contents
   output logic [QDEPTH-1:0]       valid,
   output req_t                    entry    [QDEPTH],
-  output logic [15:0]             wait_cnt [QDEPTH],
+  output logic [WAIT_W-1:0]       wait_cnt [QDEPTH],
   output logic [QDEPTH-1:0]       full,         // every byte of the burst is written (write buffer)
   output logic [QDEPTH-1:0]       miss,
   output logic [QDEPTH-1:0]       conflict,
@@ -67,7 +67,7 @@ module req_queue
       end
     end else begin
       for (int i = 0; i < QDEPTH; i++) begin
-        if (valid[i] && wait_cnt[i] != 16'hFFFF) wait_cnt[i] <= wait_cnt[i] + 1'b1;   // max 0xFFFF
+        if (valid[i] && wait_cnt[i] != '1) wait_cnt[i] <= wait_cnt[i] + 1'b1;        // saturates
         if (valid[i] && mark_miss[i])     miss[i]     <= 1'b1;
         if (valid[i] && mark_conflict[i]) conflict[i] <= 1'b1;
       end

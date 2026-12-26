@@ -49,16 +49,16 @@ module scheduler
   // queues
   input  logic [QDEPTH-1:0]       rq_valid,
   input  req_t                    rq_entry [QDEPTH],
-  input  logic [15:0]             rq_wait  [QDEPTH],
+  input  logic [WAIT_W-1:0]       rq_wait  [QDEPTH],
   input  logic [QDEPTH-1:0]       wq_valid,
   input  req_t                    wq_entry [QDEPTH],
-  input  logic [15:0]             wq_wait  [QDEPTH],
+  input  logic [WAIT_W-1:0]       wq_wait  [QDEPTH],
   input  logic [QDEPTH-1:0]       wq_full,
   input  logic [2*QDEPTH-1:0]     older [2*QDEPTH],   // older[i][k]: slot i arrived before slot k [D4]
   // bank state
   input  logic [N_BANKS-1:0]      bank_open,
   input  logic [ROW_BITS-1:0]     bank_row  [N_BANKS],
-  input  logic [15:0]             bank_idle [N_BANKS],
+  input  logic [WAIT_W-1:0]       bank_idle [N_BANKS],
   // timing
   input  logic [N_BANKS-1:0]      ok_act,
   input  logic [N_BANKS-1:0]      ok_rd,
@@ -150,7 +150,7 @@ module scheduler
   // ---------------- unified view ----------------
   logic [NE-1:0] e_valid, e_elig, e_needed, e_virt, e_fwd;
   req_t          e      [NE];
-  logic [15:0]   e_wait [NE];
+  logic [WAIT_W-1:0] e_wait [NE];
   always_comb
     for (int i = 0; i < QDEPTH; i++) begin
       e_valid[i]           = rq_valid[i];

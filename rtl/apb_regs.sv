@@ -94,8 +94,8 @@ module apb_regs
         A_CTRL: ctrl <= '{refpb_en: pwdata[6] && (REFPB_EN != 0), ref_postpone_en: pwdata[5],
                           starve_en: pwdata[4], addr_map: pwdata[3], page_policy: pwdata[2:1],
                           sched_mode: pwdata[0]};
-        A_STARVE: pol.starve_cap <= pwdata[15:0];
-        A_ADAPT:  pol.adapt_k    <= pwdata[15:0];
+        A_STARVE: pol.starve_cap <= pwdata[WAIT_W-1:0];
+        A_ADAPT:  pol.adapt_k    <= pwdata[WAIT_W-1:0];
         A_WM: begin
           pol.wm_lo <= (QIDX_W + 1)'(pwdata[4:0]);
           pol.wm_hi <= (QIDX_W + 1)'(pwdata[12:8]);
