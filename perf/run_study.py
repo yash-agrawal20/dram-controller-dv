@@ -18,7 +18,7 @@ import re
 import subprocess
 
 # the junction, never the real path: its apostrophe (Winter'26) breaks bash (docs/env.md)
-ROOT = pathlib.Path.home() / "dv-tools" / "dram-controller-dv"
+ROOT = pathlib.Path(os.environ.get("MC_ROOT", pathlib.Path.home() / "dv-tools" / "dram-controller-dv"))
 WORK = pathlib.Path(os.environ.get("WORK_ROOT", pathlib.Path.home() / "dv-tools" / "work-mc")) / "perf"
 BASH = r"C:\Program Files\Git\bin\bash.exe"
 PATTERNS = ["seq", "rand", "stride", "mix", "hot"]

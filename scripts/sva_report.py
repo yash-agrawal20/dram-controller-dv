@@ -124,7 +124,7 @@ def cell(a, p, r):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--work", default=os.path.expanduser("~/dv-tools/work-mc"))
+    ap.add_argument("--work", default=os.environ.get("WORK_ROOT", os.path.expanduser("~/dv-tools/work-mc")))
     ap.add_argument("--out", default="docs/sva_report.md")
     args = ap.parse_args()
     agg, runs, extra, bad = collect(args.work)
