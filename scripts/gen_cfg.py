@@ -173,7 +173,14 @@ def sv_block(doc, d, pid):
     p("OFFSET_BITS", d["offset_bits"], "byte offset within one burst")
     p("ADDR_BITS", d["addr_bits"], "physical address bits decoded")
     p("BURST_BYTES", d["burst_bytes"])
+    # Stage 9 perf-only build (+define+MC_AXI_WIDE): the AXI data bus as wide as the DRAM moves per clock
+    # (at least 64 bits), so the port is not the bottleneck when comparing with Ramulator. Default: P2.
+    wide = d["burst_bytes"] // max(AXI_DATA_BYTES, d["burst_bytes"] // d["burst_clk"])
+    L.append("`ifdef MC_AXI_WIDE")
+    p("AXI_BEATS", wide, "AXI beats per DRAM burst, wide-port perf build")
+    L.append("`else")
     p("AXI_BEATS", d["axi_beats"], "64-bit AXI beats per DRAM burst")
+    L.append("`endif")
     p("REFPB_EN", int(s["refpb"]))
     for k in TIMING:
         p(f"{k.upper()}_DEF", t[k])
@@ -191,7 +198,7 @@ def gen_sv(docs):
          "/* verilator lint_off UNUSEDPARAM */  // each module uses only some of these",
          "package mc_cfg_pkg;",
          f"  localparam integer REF_POSTPONE_MAX = {REF_POSTPONE_MAX};   // refresh debt limit",
-         f"  localparam integer AXI_DATA_BYTES   = {AXI_DATA_BYTES};"]
+]
     order = [docs[1], docs[2], docs[3], docs[0]]  # LPDDR4, HBM2, FORMAL, then DDR4 as the default branch
     for n, (doc, d, define, pid) in enumerate(order):
         if define:
@@ -203,7 +210,10 @@ def gen_sv(docs):
         tn, tw = (4, 6) if define == "MC_PROFILE_FORMAL" else (TW_NARROW, TW_WIDE)
         L += [f"  localparam integer TW_NARROW        = {tn};   // width of most timing register fields",
               f"  localparam integer TW_WIDE          = {tw};  // tRFC, tREFI, tRFCpb, tREFIpb"]
-    L += ["`endif", "  // Helper: bank index from {bank group, bank}.",
+    L += ["`endif",
+          f"  // AXI data bytes per beat: {AXI_DATA_BYTES} (P2); wider only in the MC_AXI_WIDE perf build.",
+          "  localparam integer AXI_DATA_BYTES   = BURST_BYTES / AXI_BEATS;",
+          "  // Helper: bank index from {bank group, bank}.",
           "  localparam integer BANK_IDX_BITS    = BG_BITS + BANK_BITS;",
           "  // Bank-group signal width: 1 when there are no bank groups (the field is then always 0).",
           "  localparam integer BG_W             = (BG_BITS > 0) ? BG_BITS : 1;",

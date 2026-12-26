@@ -1,11 +1,14 @@
 #!/usr/bin/env bash
 # run_lite.sh: build (once per profile) and run the Stage 4 bench (mc_lite + DRAM model).
-# Usage: scripts/run_lite.sh <DDR4|LPDDR4|HBM2> [plusargs...]     (run from the junction)
+# Usage: [VARIANT=oldest] scripts/run_lite.sh <DDR4|LPDDR4|HBM2> [plusargs...]     (run from the junction)
 set -uo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/env.sh" || exit 1
 P="${1:-DDR4}"; shift || true
 DEF=(); [[ "$P" != DDR4 ]] && DEF=("+define+MC_PROFILE_$P")
-W="$WORK_ROOT/lite_$P"; mkdir -p "$W"
+TAG="lite_$P"
+# VARIANT=oldest: the Stage 9 "oldest first" cap (C02 then fails by design; the starve test's bound still applies)
+if [[ "${VARIANT:-}" == oldest ]]; then DEF+=("+define+CAP_OLDEST_FIRST"); TAG="${TAG}_oldest"; fi
+W="$WORK_ROOT/$TAG"; mkdir -p "$W"
 cd "$MC_ROOT"
 mapfile -t FILES < <(grep -vE '^\s*(#|$)' rtl/rtl.f)
 mapfile -t SVA < <(grep -vE '^\s*(#|$)' tb/sva/sva.f)

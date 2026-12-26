@@ -6,7 +6,6 @@
 /* verilator lint_off UNUSEDPARAM */  // each module uses only some of these
 package mc_cfg_pkg;
   localparam integer REF_POSTPONE_MAX = 8;   // refresh debt limit
-  localparam integer AXI_DATA_BYTES   = 8;
 `ifdef MC_PROFILE_LPDDR4
   localparam integer PROFILE_ID       = 1;  // LPDDR4_3200
   localparam integer TCK_PS           = 625;
@@ -25,7 +24,11 @@ package mc_cfg_pkg;
   localparam integer OFFSET_BITS      = 5;  // byte offset within one burst
   localparam integer ADDR_BITS        = 29;  // physical address bits decoded
   localparam integer BURST_BYTES      = 32;
+`ifdef MC_AXI_WIDE
+  localparam integer AXI_BEATS        = 4;  // AXI beats per DRAM burst, wide-port perf build
+`else
   localparam integer AXI_BEATS        = 4;  // 64-bit AXI beats per DRAM burst
+`endif
   localparam integer REFPB_EN         = 1;
   localparam integer CL_DEF           = 32;
   localparam integer CWL_DEF          = 18;
@@ -73,7 +76,11 @@ package mc_cfg_pkg;
   localparam integer OFFSET_BITS      = 5;  // byte offset within one burst
   localparam integer ADDR_BITS        = 29;  // physical address bits decoded
   localparam integer BURST_BYTES      = 32;
+`ifdef MC_AXI_WIDE
+  localparam integer AXI_BEATS        = 2;  // AXI beats per DRAM burst, wide-port perf build
+`else
   localparam integer AXI_BEATS        = 4;  // 64-bit AXI beats per DRAM burst
+`endif
   localparam integer REFPB_EN         = 0;
   localparam integer CL_DEF           = 14;
   localparam integer CWL_DEF          = 5;
@@ -121,7 +128,11 @@ package mc_cfg_pkg;
   localparam integer OFFSET_BITS      = 3;  // byte offset within one burst
   localparam integer ADDR_BITS        = 8;  // physical address bits decoded
   localparam integer BURST_BYTES      = 8;
+`ifdef MC_AXI_WIDE
+  localparam integer AXI_BEATS        = 1;  // AXI beats per DRAM burst, wide-port perf build
+`else
   localparam integer AXI_BEATS        = 1;  // 64-bit AXI beats per DRAM burst
+`endif
   localparam integer REFPB_EN         = 0;
   localparam integer CL_DEF           = 3;
   localparam integer CWL_DEF          = 2;
@@ -169,7 +180,11 @@ package mc_cfg_pkg;
   localparam integer OFFSET_BITS      = 6;  // byte offset within one burst
   localparam integer ADDR_BITS        = 33;  // physical address bits decoded
   localparam integer BURST_BYTES      = 64;
+`ifdef MC_AXI_WIDE
+  localparam integer AXI_BEATS        = 4;  // AXI beats per DRAM burst, wide-port perf build
+`else
   localparam integer AXI_BEATS        = 8;  // 64-bit AXI beats per DRAM burst
+`endif
   localparam integer REFPB_EN         = 0;
   localparam integer CL_DEF           = 16;
   localparam integer CWL_DEF          = 12;
@@ -200,6 +215,8 @@ package mc_cfg_pkg;
   localparam integer TW_NARROW        = 8;   // width of most timing register fields
   localparam integer TW_WIDE          = 16;  // tRFC, tREFI, tRFCpb, tREFIpb
 `endif
+  // AXI data bytes per beat: 8 (P2); wider only in the MC_AXI_WIDE perf build.
+  localparam integer AXI_DATA_BYTES   = BURST_BYTES / AXI_BEATS;
   // Helper: bank index from {bank group, bank}.
   localparam integer BANK_IDX_BITS    = BG_BITS + BANK_BITS;
   // Bank-group signal width: 1 when there are no bank groups (the field is then always 0).

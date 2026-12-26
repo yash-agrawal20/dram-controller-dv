@@ -93,7 +93,7 @@ module axi_fe
   /* verilator lint_off UNUSEDSIGNAL */  // only the offset bits and the bits above ADDR_BITS are checked
   function automatic logic unsupported(input logic [AXI_ADDR_W-1:0] a, input logic [7:0] len,
                                        input logic [2:0] size, input logic [1:0] burst);
-    return (len != 8'(RD_LEN)) || (size != 3'd3) || (burst != BURST_INCR)
+    return (len != 8'(RD_LEN)) || (size != 3'($clog2(AXI_DATA_BYTES))) || (burst != BURST_INCR)
         || (a[OFFSET_BITS-1:0] != '0) || (a[AXI_ADDR_W-1:ADDR_BITS] != '0);
   endfunction
   /* verilator lint_on UNUSEDSIGNAL */

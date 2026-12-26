@@ -165,6 +165,16 @@ Order chosen so each block is testable alone:
   frontend / injection model).
 - 2-3 plots for the README.
 - **Done when:** `docs/perf_report.md` has every number from a script and each difference explained.
+- **Result (2026-12-25):** trace-replay bench `tb/perf/tb_perf.sv`; `perf/gen_traces.py`, `run_study.py`,
+  `analyse.py`; Ramulator replay `perf/ramulator/replay.py` (load/store frontend: its ReadWriteTrace leaves the
+  flat address at -1, which breaks write coalescing and forwarding). 172 RTL runs (0 DRAM-model violations) and
+  24 Ramulator runs; Python address mapping matched the RTL on 11 logged runs. Findings F1-F6 in the report:
+  the cap as built collapses at saturation (DDR4 rand 11.4 % of peak against 48.5 % cap off; the oldest-first
+  variant matches cap off and keeps the starvation bound); rows closed unused on mixed traffic (7.4 / 8.6 %);
+  ROW_HIT counter definition (D20) not comparable; 8 read credits cap HBM2 at about 80 %; per-ID ordering
+  costs about 4 points; the 64-bit port caps DDR4 / HBM2 at 50 %. Cross-check: hit rates within 2.3 points
+  under RoBaCo, bandwidth within 0.2 on DDR4 seq / stride; every gap explained or bounded. Perf-only build
+  options D26. Lint, smoke and the earlier sweeps rerun.
 
 ### Stage 10: Close-out (~4 h)
 - README with the numbers table (spec 12), run instructions, honest scope (spec 15); clean-checkout regression.

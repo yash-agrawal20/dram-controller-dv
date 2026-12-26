@@ -36,6 +36,12 @@ Docker inside WSL Ubuntu.
 - **Ramulator 2.1 natively on Windows (MinGW) fails.** A header is missing `<cstdint>` (forcing the include
   fixes that), and `config.cpp` passes a `std::filesystem::path` where Windows needs a `std::string`.
   Rather than patch the simulator, it runs unmodified in Docker (`perf/ramulator/`).
+- **Ramulator 2.1 trace replay (Stage 9).** Use the load/store frontend with unique flat addresses
+  (`perf/ramulator/replay.py`), not ReadWriteTrace: ReadWriteTrace leaves each request's flat address at -1,
+  and the controller keys write coalescing and read forwarding on it, so writes after the first are absorbed.
+- **Python scripts that call bash use the junction path** (`perf/run_study.py` sets ROOT to
+  `%USERPROFILE%\dv-tools\dram-controller-dv`); `Path(__file__).resolve()` returns the real path, whose
+  apostrophe bash mangles.
 
 ## Smoke tests (Stage 1 gate)
 

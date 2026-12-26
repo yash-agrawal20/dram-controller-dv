@@ -296,6 +296,22 @@ module scheduler
   always_comb begin
     pick_v = 1'b0;
     pick   = '0;
+`ifdef CAP_OLDEST_FIRST
+    // Stage 9 measurement variant, not the design (D14): once the cap fires, the oldest goes first when it
+    // can issue; otherwise other requests may issue, by the FR-FCFS order, if they do not touch its bank.
+    if (starving) begin
+      if (e_ready[oldest] && !ref_blk[oldest]) begin
+        pick_v = 1'b1;
+        pick   = oldest;
+      end else
+        for (int i = 0; i < NE; i++)
+          if (cand[i] && (e_virt[i] || e[i].bidx != e[oldest].bidx)
+              && (!pick_v || (prio[i] && !prio[pick]) || (prio[i] == prio[pick] && older[i][pick]))) begin
+            pick_v = 1'b1;
+            pick   = EW'(i);
+          end
+    end else
+`endif
     if (hol_mode) begin
       pick_v = have_req && e_ready[oldest] && !ref_blk[oldest];
       pick   = oldest;
@@ -359,7 +375,11 @@ module scheduler
         virt_err      = e[pick].err;
         virt_len      = e[pick].len;
         fwd_src       = raw_src[QIDX_W'(pick)];
+`ifdef CAP_OLDEST_FIRST
+        starve_served = starving && (pick == oldest);
+`else
         starve_served = starving;
+`endif
       end
     end else if (close_v) begin
       cmd      = CMD_PRE;

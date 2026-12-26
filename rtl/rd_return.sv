@@ -14,11 +14,15 @@
 // with no DRAM read at the head of the FIFO: it never sets.
 // [D9] Credits: a read may be released only while in-flight + buffered responses < RFD (`can_issue`),
 // so data the DRAM sends always has a place; a stalled response port costs bandwidth, never data.
+// Stage 9 sensitivity build only: +define+MC_RFD=<n> changes the credit count (default 8).
+`ifndef MC_RFD
+`define MC_RFD 8
+`endif
 module rd_return
   import mc_cfg_pkg::*;
   import mc_pkg::*;
 #(
-  parameter int unsigned RFD = 8
+  parameter int unsigned RFD = `MC_RFD
 ) (
   input  logic                clk,
   input  logic                rst_n,
