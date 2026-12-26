@@ -117,14 +117,17 @@ model's own results are unchanged (DDR4 76/76, LPDDR4 85/85, HBM2 76/76 with the
 case is silent in both, so the checker has no false alarm at any rule's exact boundary.
 
 **Controller rules: fault injection.** `tb_lite +INJECT=<rule>` forces a fault into the controller with `force`
-(`scripts/run_sva_neg.sh`); the run must fail with exactly that rule among the SVA failures and the
-command-bus checker clean:
+(`scripts/run_sva_neg.sh`); the run must fail with exactly the expected rules among the SVA failures
+and the command-bus checker clean:
 
-| Rule | Fault | Traffic |
-|---|---|---|
-| C01 | `ref_urgent` forced low: refresh is never forced | random, tREFI cut to 150 cycles |
-| C02 | the scheduler's `starving` forced low: the cap never engages | the starvation test, cap on |
-| C05 | the scheduler's `id_blk` forced low: no same-ID ordering | random |
+| Rule | Fault | Traffic | Expected failures |
+|---|---|---|---|
+| C01 | `ref_urgent` forced low: refresh is never forced | random, tREFI cut to 150 cycles | C01, C06 |
+| C02 | the scheduler's `starving` forced low: the cap never engages | the starvation test, cap on | C02 |
+| C05 | the scheduler's `id_blk` forced low: no same-ID ordering | random | C05 |
+
+The C01 fault also lets requests issue while refresh is urgent, which C06 checks, so since Stage 7 that case
+expects both rules. The script still expected C01 alone until the Stage 10 clean-checkout run caught it.
 
 C06-C09 have no `+INJECT` fault of their own: the Stage 7 mutants they were written for (M21, M20, M25, M27)
 are their negative control, and each is killed by its rule in the mutation run.

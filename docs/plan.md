@@ -39,7 +39,7 @@ Known hazards from earlier projects, handled the same way:
 | P7 | Timing registers while busy | Writable only when the controller is idle (queues empty, no CAS in flight); otherwise PSLVERR and no update. | Simple, and gives an assertion and a coverage bin. |
 | P8 | Scope trims (state them in README) | 1 rank (rank field kept, width 1); HBM2 = one pseudo-channel; no PHY/DFI/training/power states; refresh pull-in not implemented (postpone only); init = short MRS/ZQ-delay sequence. | Keeps 60 h realistic; all are honest-scope lines. |
 | P9 | One command per cycle | One command on the bus per clock; CAS gets priority over ACT/PRE only through scheduler order, not dual-issue. | DDR4 command bus rule. |
-| P10 | Repo + attribution | Separate git repo `dram-controller-dv` (like `gls-scan-atpg`). Commits use your GitHub noreply email; no AI trailers or README mention, as for the GLS repo (confirm). | Matches the GLS publishing setup. |
+| P10 | Repo + attribution | Separate git repo `dram-controller-dv` (like `gls-scan-atpg`). Commits use the GitHub noreply email, as for the GLS repo. | Matches the GLS publishing setup. |
 
 ## Block diagram (to draw in Stage 1, `docs/block_diagram.svg`)
 
