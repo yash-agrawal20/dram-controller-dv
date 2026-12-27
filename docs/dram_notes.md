@@ -1,8 +1,8 @@
 # DRAM notes (Stage 1 reading)
 
 Working notes for spec section 1, with this project's own numbers. All figures come from
-`cfg/generated/*.json` (generated from `cfg/*.yaml`). The aim is to answer the interview questions in
-spec section 14 without notes.
+`cfg/generated/*.json` (generated from `cfg/*.yaml`). The aim is to answer the 15 review questions in
+section 14 of the specification, which is not included in this repo.
 
 ## 1. Organisation
 
