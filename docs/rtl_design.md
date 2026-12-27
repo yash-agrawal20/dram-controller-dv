@@ -1,11 +1,25 @@
 # RTL design notes: `mc_lite`
 
 Every design decision is tagged `[Dn]` here and in the RTL comment where it is implemented, so each
-line of RTL can be traced to a reason. Plan-level decisions P1-P10 are in `docs/plan.md`. The D-list
-grows as the RTL is written (Stages 2 and 4).
+line of RTL can be traced to a reason. The plan-level decisions P1-P9, fixed before any RTL was written,
+come first; the D-list below them grew as the RTL was written.
 
 Block diagram: `docs/block_diagram.svg`. Rules the design must respect: `docs/timing_rules.md`.
 Registers: `docs/regmap.md`.
+
+## Plan-level decisions (P1-P9)
+
+| # | Decision | Choice | Why |
+|---|---|---|---|
+| P1 | How profiles are built | **Structure** (bank count, bank groups on/off, BL, data width, REFpb) = compile-time `PROFILE` parameter; **timing values** = APB registers whose reset values come from the profile. `cfg/*.yaml` -> `scripts/gen_cfg.py` -> `rtl/mc_cfg_pkg.sv` + RAL defaults + Ramulator config. | One source of truth for RTL, TB, formal and Ramulator; three builds of the same RTL. |
+| P2 | Data path width | Controller 1:1 with the DRAM command clock; the data bus carries 2 x DQ bits per clock (DDR), so a burst takes BL/2 clocks: DDR4 x64 BL8 = 64 B in 4 clk, LPDDR4 x16 BL16 = 32 B in 8 clk, HBM2 one pseudo-channel x64 BL4 = 32 B in 2 clk. AXI data bus 64 bit, one AXI burst = one DRAM burst (8 or 4 beats). | Makes tCCD_S = BL/2 a real data-bus limit, not just a number. |
+| P3 | SVA style | Aux code + immediate asserts + `cover` via macros (`MC_ASSERT`, `MC_COVER`), concurrent SVA only where Yosys is not needed. | Open-source Yosys does not parse concurrent SVA sequences, so one checker file serves Verilator and SymbiYosys. |
+| P4 | Timing tracker form | "Earliest-allowed" down-counters: per bank `{act, rdwr, pre}`, per rank `{act (tRRD_S/L), rd, wr (tCCD, tWTR, tRTW), any (tRFC)}`, plus a 4-entry ACT timestamp FIFO for tFAW. The scheduler asks `can_issue(cmd, bg, bank)` combinationally. | The structure Ramulator uses; small, easy to prove, and helper invariants are simple (counter <= its max). |
+| P5 | AXI ordering under reordering | A queue entry is eligible only if no **older read with the same ID** is waiting (in-order within an ID, reordering across IDs). No reorder buffer. | Correct by construction, formal-friendly. The cost (no FR-FCFS gain within one ID) is measured in the perf study (finding F5). |
+| P6 | Writes | Posted: B is returned when the write enters the write buffer. **Read-after-write forwarding** from the write buffer (youngest matching entry). | Better read latency, and the "stale forward" mutant has something to kill. |
+| P7 | Timing registers while busy | Writable only when the controller is idle (queues empty, no CAS in flight); otherwise PSLVERR and no update. | Simple, and gives an assertion and a coverage bin. |
+| P8 | Scope | 1 rank (rank field kept, width 1); HBM2 = one pseudo-channel; no PHY/DFI/training/power states; refresh pull-in not implemented (postpone only); init = short MRS/ZQ-delay sequence. | Keeps the project to its time budget; every trim is listed in the README's scope section. |
+| P9 | One command per cycle | One command on the bus per clock; CAS gets priority over ACT/PRE only through scheduler order, not dual-issue. | DDR4 command bus rule. |
 
 ## Blocks and files
 

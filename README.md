@@ -94,7 +94,7 @@ in [perf_report.md](docs/perf_report.md). They are left as findings.
 | `formal/` | SymbiYosys harness and jobs |
 | `mutants/` | mutation runner and the 33 mutant patches |
 | `perf/` | trace generator, study runner, Ramulator replay, analysis, plots |
-| `docs/` | plan, rule list, register map, design decisions, one report per stage |
+| `docs/` | rule list, register map, design decisions, one report per verification method |
 
 ## How to run (Windows)
 
@@ -116,10 +116,11 @@ py -3.13 -m venv .venv; .\.venv\Scripts\pip install -r requirements.txt
 
 ```bash
 cd ~/dv-tools/dram-controller-dv     # always from the junction
-scripts/check_all.sh                 # every gate except UVM, about 1.5 h
-scripts/check_all.sh full            # + UVM builds, the 161-run regression and coverage, about 6 h
+scripts/check_all.sh                 # every gate except UVM, about 40 minutes
+scripts/check_all.sh full            # + UVM builds, the 161-run regression and coverage, about 2.5 h
 ```
 
+Each UVM build needs about 1.8 GB of free memory; with less, the builds run several times slower.
 Mutation testing (about 70 minutes) and the performance study (about 90 minutes) run separately. The usage
 is at the top of `mutants/mutants.py` and in [perf_report.md](docs/perf_report.md) ("Reproduce").
 
