@@ -31,7 +31,7 @@ Docker inside WSL Ubuntu.
   slang accepts the full RTL style, and the bridge's formal flow already used it.
 - **UVM builds:** `-O0` and `-j1` unless at least 4 GB of commit is free. The single-file UVM defines the
   macros, so do not `include "uvm_macros.svh"`.
-- **WSL commands go in script files**, run as `wsl -d Ubuntu -e bash /mnt/c/Users/yash2/dv-tools/dram-controller-dv/<script>`
+- **WSL commands go in script files**, run as `wsl -d Ubuntu -e bash /mnt/c/Users/<you>/dv-tools/dram-controller-dv/<script>`
   (quoting through PowerShell breaks).
 - **Ramulator 2.1 natively on Windows (MinGW) fails.** A header is missing `<cstdint>` (forcing the include
   fixes that), and `config.cpp` passes a `std::filesystem::path` where Windows needs a `std::string`.

@@ -17,7 +17,7 @@ turns it into gated stages. It reuses the setup that already works on this machi
 | Optional stretch | LiteDRAM (Python/Migen) | later |
 
 Known hazards from earlier projects, handled the same way:
-- **Apostrophe in `Winter'26`**: `scripts/env.ps1` makes a junction `C:\Users\yash2\dv-tools\dram-controller-dv`
+- **Apostrophe in `Winter'26`**: `scripts/env.ps1` makes a junction `%USERPROFILE%\dv-tools\dram-controller-dv`
   and every tool runs from it. Python uses the root variable + `abspath`, never `resolve()`.
 - **Suite `bin`+`lib` first in PATH**, else z3 picks up the GCC 13 DLLs and `randomize()` returns 0.
 - **RAM is 7.4 GB.** The UVM C++ build needs about 1.8 GB free: build with `-j1` and close the browser.
